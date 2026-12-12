@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ultimate tic-tac-toe</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+:root{--x:light-dark(#e8364a,#ff6f7c);--o:light-dark(#1683c9,#5cc8ff);
+  --cell:light-dark(#ffffff,#2a2640);--thin:light-dark(#d9d1bd,#3f3860);
+  --hi:light-dark(#ffe58a,#4a3f78);--hiEdge:#ffc93c}
+html,body{min-height:100%}
+body{overscroll-behavior:none}
+main{padding:6px 6px 6px 28px;max-width:1100px;margin:0 auto}
+.game{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:center}
+@media(min-aspect-ratio:1/1) and (min-width:560px){.game{grid-template-columns:auto minmax(240px,340px);align-items:start;justify-content:center}}
+.board{position:relative;width:min(100%,760px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.2vw,16px);padding:clamp(4px,1vw,8px)}
+@media(min-aspect-ratio:1/1) and (min-width:560px){.board{width:min(760px,calc(100dvh - 12px),calc(100vw - 270px))}}
+.bigLines,.winLine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bigLines path{stroke:var(--ink);stroke-width:3;fill:none;stroke-linecap:round}
+.winLine{z-index:5}.winLine path{fill:none;stroke-width:6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .6s ease-out forwards}
+.sub{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--thin);border-radius:8px;transition:box-shadow .2s,background .2s}
+.sub.live{background:var(--hiEdge);box-shadow:0 0 0 4px var(--hi),0 0 0 7px var(--edge)}
+.sub.live .c{background:var(--hi)}
+button.c{appearance:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:12%;min-height:0;min-width:0;background:var(--cell);color:inherit;cursor:pointer;display:grid;place-items:center;aspect-ratio:1;touch-action:manipulation}
+button.c:active{transform:none;box-shadow:none}
+.c:first-child{border-top-left-radius:7px}.c:nth-child(3){border-top-right-radius:7px}.c:nth-child(7){border-bottom-left-radius:7px}.c:nth-child(9){border-bottom-right-radius:7px}
+.c:disabled{cursor:default}
+.c:focus-visible{outline:3px solid var(--o);outline-offset:-3px;z-index:2}
+.c svg{width:100%;height:100%;overflow:visible}
+.c.last{box-shadow:inset 0 0 0 3px var(--edge)}
+@media(hover:hover){.live .c:not(:disabled):not(.f):hover svg.ghost{opacity:.28}}
+svg.ghost{opacity:0}
+.mk{fill:none;stroke-width:14;stroke-linecap:round}
+.mk.x{stroke:var(--x)}.mk.o{stroke:var(--o)}
+.anim .mk{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .28s ease-out forwards}
+.anim .mk+.mk{animation-delay:.14s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.big{position:absolute;inset:-4%;display:none;pointer-events:none;z-index:3}
+.sub.won .big{display:block}.sub.won .c,.sub.tie .c{opacity:.3}
+.sub.tie::after{content:"tie";position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(20px,4vw,30px) Fredoka,sans-serif;color:var(--soft);pointer-events:none}
+.big .mk{stroke-width:10}
+.panel{width:100%;max-width:640px;background:var(--card);border:3px solid var(--edge);border-radius:var(--r);box-shadow:var(--pop);padding:12px;display:grid;gap:10px}
+.status{font:600 clamp(22px,5vw,26px)/1.15 Fredoka,sans-serif;min-height:2.4em}
+.status b{font-weight:700}.tx{color:var(--x)}.to{color:var(--o)}
+.hint{font:600 15px/1.4 Nunito,sans-serif;color:var(--soft);display:block;margin-top:4px}
+.row{display:flex;gap:10px}.row button{flex:1}
+button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:var(--pop)}
+label.f{display:grid;gap:4px;font-weight:800;font-size:14px}
+select{min-height:48px;font:700 16px Nunito,sans-serif;border-radius:14px;border:3px solid var(--edge);background:var(--bg);color:var(--ink);padding:0 10px}
+select:focus-visible,input:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+details{border-top:3px dashed var(--thin);padding-top:10px}
+summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:15px;cursor:pointer;padding:6px 0}
+.chk input{width:24px;height:24px;margin:0;accent-color:var(--coral);flex:none}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border-top:3px dashed var(--thin);padding-top:10px}
+.score div{font-size:13px;font-weight:700;color:var(--soft)}.score strong{display:block;font:700 30px/1 Fredoka,sans-serif;color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.anim .mk,.winLine path{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<main>
+  <div class="game">
+    <div class="board" id="board" aria-label="Ultimate tic-tac-toe board">
+      <svg class="bigLines" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M100.5 6 C99 80 102 200 99.5 294"/><path d="M200 5 C201.5 110 198.5 190 200.5 295"/>
+        <path d="M6 100 C90 101.5 210 98.5 294 100.5"/><path d="M5 199.5 C110 198 190 201.5 295 200"/>
+      </svg>
+      <svg class="winLine" id="winLine" viewBox="0 0 300 300" aria-hidden="true"></svg>
+    </div>
+    <aside class="panel">
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="row">
+        <button class="go" id="newBtn">New game</button>
+        <button id="undoBtn">Undo</button>
+      </div>
+      <div class="grid2">
+        <label class="f">Opponent
+          <select id="mode"><option value="pvp">Pass and play</option><option value="ai">Computer</option></select></label>
+        <label class="f" id="sideWrap">You play
+          <select id="side"><option value="1">X (moves first)</option><option value="2">O (moves second)</option></select></label>
+        <label class="f" id="lvlWrap">Computer level
+          <select id="lvl"><option value="80">Easy</option><option value="500" selected>Medium</option><option value="1600">Hard</option></select></label>
+      </div>
+      <details>
+        <summary>House rules</summary>
+        <label class="chk"><input type="checkbox" id="optWild"><span>Tied small boards count for both players</span></label>
+        <label class="chk"><input type="checkbox" id="optMost"><span>If no one gets three in a row, whoever won the most small boards wins</span></label>
+      </details>
+      <div class="score">
+        <div><strong class="tx" id="sx">0</strong>X wins</div>
+        <div><strong class="to" id="so">0</strong>O wins</div>
+        <div><strong id="sd">0</strong>Draws</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+{
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const NAMES=["top-left","top-middle","top-right","middle-left","center","middle-right","bottom-left","bottom-middle","bottom-right"];
+const $=id=>document.getElementById(id);
+const opt={wild:false,most:false};
+const fresh=()=>({cells:new Uint8Array(81),boards:new Uint8Array(9),active:-1,turn:1,winner:0,line:null,last:-1});
+const clone=s=>({cells:s.cells.slice(),boards:s.boards.slice(),active:s.active,turn:s.turn,winner:s.winner,line:s.line,last:s.last});
+function legal(s){const out=[];if(s.winner)return out;const a=s.active;
+  if(a>=0){for(let c=0;c<9;c++)if(!s.cells[a*9+c])out.push(a*9+c);return out}
+  for(let b=0;b<9;b++)if(!s.boards[b])for(let c=0;c<9;c++)if(!s.cells[b*9+c])out.push(b*9+c);return out}
+function apply(s,m){const p=s.turn,b=(m/9)|0,c=m%9,o=b*9;s.cells[m]=p;s.last=m;
+  let won=false;for(const l of L)if(s.cells[o+l[0]]===p&&s.cells[o+l[1]]===p&&s.cells[o+l[2]]===p){won=true;break}
+  if(won)s.boards[b]=p;else{let full=true;for(let i=0;i<9;i++)if(!s.cells[o+i]){full=false;break}if(full)s.boards[b]=3}
+  if(s.boards[b]){
+    for(const l of L){let ok=true,own=false;for(const i of l){const v=s.boards[i];if(v===p)own=true;else if(!(opt.wild&&v===3)){ok=false;break}}
+      if(ok&&own){s.winner=p;s.line=l;break}}
+    if(!s.winner&&!s.boards.includes(0)){
+      if(opt.most){let a=0,z=0;for(const v of s.boards){if(v===1)a++;else if(v===2)z++}s.winner=a>z?1:z>a?2:3}else s.winner=3}
+  }
+  s.active=s.boards[c]?-1:c;s.turn=3-p}
+
+/* Monte Carlo tree search for the computer player */
+function think(root,ms){
+  const rn={children:[],untried:legal(root),n:0,w:0,pl:3-root.turn};const end=performance.now()+ms;let it=0;
+  while(performance.now()<end||it<40){it++;const s=clone(root);let n=rn;
+    while(!n.untried.length&&n.children.length){let best=null,bv=-1,lg=Math.log(n.n);
+      for(const ch of n.children){const v=ch.w/ch.n+1.3*Math.sqrt(lg/ch.n);if(v>bv){bv=v;best=ch}}n=best;apply(s,n.m)}
+    if(n.untried.length){const k=(Math.random()*n.untried.length)|0,m=n.untried[k];n.untried[k]=n.untried[n.untried.length-1];n.untried.pop();
+      const pl=s.turn;apply(s,m);const ch={m,parent:n,children:[],untried:legal(s),n:0,w:0,pl};n.children.push(ch);n=ch}
+    while(!s.winner){const ms2=legal(s);apply(s,ms2[(Math.random()*ms2.length)|0])}
+    for(let x=n;x;x=x.parent){x.n++;if(s.winner===x.pl)x.w++;else if(s.winner===3)x.w+=.5}}
+  let best=rn.children[0];for(const ch of rn.children)if(ch.n>best.n)best=ch;return best.m}
+
+/* Marks */
+const X='<path class="mk x" pathLength="1" d="M18 18 L82 82"/><path class="mk x" pathLength="1" d="M82 18 L18 82"/>';
+const O='<path class="mk o" pathLength="1" d="M50 15 C72 14 86 30 85 51 C84 73 68 86 49 85 C28 84 14 69 15 49 C16 30 30 16 52 16"/>';
+const svg=(p,cls='')=>`<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true">${p===1?X:O}</svg>`;
+
+/* Build board DOM */
+const board=$('board');const cellEls=[],subEls=[],bigEls=[],shown=new Uint8Array(81),bigShown=new Uint8Array(9);
+for(let b=0;b<9;b++){const d=document.createElement('div');d.className='sub';d.setAttribute('role','group');d.setAttribute('aria-label',NAMES[b]+' board');
+  for(let c=0;c<9;c++){const btn=document.createElement('button');btn.className='c';btn.dataset.m=b*9+c;btn.setAttribute('aria-label',NAMES[c]+' square');d.appendChild(btn);cellEls.push(btn)}
+  const big=document.createElement('div');big.className='big';d.appendChild(big);bigEls.push(big);
+  board.insertBefore(d,$('winLine'));subEls.push(d)}
+
+let S=fresh(),hist=[],score={1:0,2:0,3:0},pending=0,thinking=false;
+const cfg={mode:'pvp',side:1,lvl:500};
+try{const sv=JSON.parse(localStorage.getItem('uttt')||'{}');Object.assign(cfg,sv.cfg||{});Object.assign(opt,sv.opt||{});if(sv.score)score=sv.score}catch(e){}
+const save=()=>{try{localStorage.setItem('uttt',JSON.stringify({cfg,opt,score}))}catch(e){}};
+$('mode').value=cfg.mode;$('side').value=String(cfg.side);$('lvl').value=String(cfg.lvl);$('optWild').checked=opt.wild;$('optMost').checked=opt.most;
+
+const aiTurn=()=>cfg.mode==='ai'&&!S.winner&&S.turn!==cfg.side;
+const nm=p=>p===1?'<b class="tx">X</b>':'<b class="to">O</b>';
+
+function render(){
+  const lg=new Set(legal(S)),lock=thinking||aiTurn();
+  for(let m=0;m<81;m++){const el=cellEls[m],v=S.cells[m];
+    if(shown[m]!==v){el.innerHTML=v?svg(v,'anim'):'';el.classList.toggle('f',!!v);shown[m]=v}
+    if(!v){const ghostOk=lg.has(m)&&!lock;if(ghostOk&&!el.firstChild)el.innerHTML=svg(S.turn,'ghost');
+      else if(!ghostOk&&el.firstChild)el.innerHTML='';else if(ghostOk&&el.firstChild&&el.dataset.g!=S.turn)el.innerHTML=svg(S.turn,'ghost');el.dataset.g=S.turn}
+    el.disabled=!lg.has(m)||lock;el.classList.toggle('last',m===S.last);
+    el.setAttribute('aria-label',NAMES[m%9]+' square, '+(v===1?'X':v===2?'O':'empty'))}
+  for(let b=0;b<9;b++){const v=S.boards[b],d=subEls[b];
+    d.classList.toggle('won',v===1||v===2);d.classList.toggle('tie',v===3);
+    d.classList.toggle('live',!S.winner&&!v&&(S.active===b||S.active<0));
+    if(bigShown[b]!==v){bigEls[b].innerHTML=(v===1||v===2)?svg(v,'anim'):'';bigShown[b]=v}}
+  const wl=$('winLine');
+  if(S.line&&!wl.firstChild){const pt=i=>[50+(i%3)*100,50+((i/3)|0)*100],a=pt(S.line[0]),z=pt(S.line[2]),dx=(z[0]-a[0])*.18,dy=(z[1]-a[1])*.18;
+    wl.innerHTML=`<path pathLength="1" style="stroke:var(${S.winner===1?'--x':'--o'})" d="M${a[0]-dx} ${a[1]-dy} L${z[0]+dx} ${z[1]+dy}"/>`}
+  else if(!S.line)wl.innerHTML='';
+  let t;
+  if(S.winner===3)t='It’s a draw!<span class="hint">Every board is decided and nobody has three in a row.</span>';
+  else if(S.winner){const who=cfg.mode==='ai'?(S.winner===cfg.side?' — you win!':' — the computer wins.'):' wins!';
+    t=nm(S.winner)+who+'<span class="hint">'+(S.line?'Three boards in a row.':'Most small boards won.')+'</span>'}
+  else{const where=S.active>=0?'Play in the <strong>'+NAMES[S.active]+'</strong> board.':(S.last<0?'First move: play anywhere.':'Free move: play in any highlighted board.');
+    t=(thinking?nm(S.turn)+' is thinking…':nm(S.turn)+' to move')+'<span class="hint">'+where+'</span>'}
+  $('status').innerHTML=t;
+  $('undoBtn').disabled=!hist.length||thinking;
+  $('sx').textContent=score[1];$('so').textContent=score[2];$('sd').textContent=score[3];
+  const ai=cfg.mode==='ai';$('sideWrap').style.display=ai?'':'none';$('lvlWrap').style.display=ai?'':'none'}
+
+function move(m){hist.push(clone(S));apply(S,m);if(S.winner){score[S.winner]++;save()}render();maybeAI()}
+function maybeAI(){if(!aiTurn())return;thinking=true;render();const tok=++pending;
+  setTimeout(()=>{if(tok!==pending)return;const m=think(S,cfg.lvl);thinking=false;if(tok!==pending)return;move(m)},60)}
+board.addEventListener('click',e=>{const el=e.target.closest('.c');if(!el||el.disabled)return;move(+el.dataset.m)});
+function newGame(){pending++;thinking=false;S=fresh();hist=[];render();maybeAI()}
+$('newBtn').onclick=newGame;
+$('undoBtn').onclick=()=>{if(!hist.length)return;pending++;thinking=false;
+  if(S.winner&&score[S.winner]>0){score[S.winner]--;save()}
+  S=hist.pop();if(cfg.mode==='ai')while(hist.length&&S.turn!==cfg.side)S=hist.pop();
+  shown.fill(255);bigShown.fill(255);render();maybeAI()};
+$('mode').onchange=e=>{cfg.mode=e.target.value;save();newGame()};
+$('side').onchange=e=>{cfg.side=+e.target.value;save();newGame()};
+$('lvl').onchange=e=>{cfg.lvl=+e.target.value;save();render();maybeAI()};
+$('optWild').onchange=e=>{opt.wild=e.target.checked;save();newGame()};
+$('optMost').onchange=e=>{opt.most=e.target.checked;save();newGame()};
+/* The site's restart button asks the game to start over */
+window.addEventListener('message',e=>{if(e.data==='otg-restart')newGame()});
+newGame();
+}
+</script>
+</body>
+</html>

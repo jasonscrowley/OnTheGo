@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffc93c">
+<title>On The Go</title>
+<meta name="claude:search" content="A phone-first family game arcade: a landing page of quick games to play together, with filters for two players, groups and quick games, favourites and a random pick. Each game opens full screen with large touch buttons for back, rules and restart. Bright sunflower yellow with chunky outlined cards, like a travel game box or pocket arcade.">
+<link rel="stylesheet" href="theme.css">
+<style>
+body.play{overflow:hidden;height:100dvh;overscroll-behavior:none}
+.pad{padding-left:max(16px,var(--left));padding-right:max(16px,var(--right))}
+.w{max-width:1100px;margin:0 auto}
+/* landing */
+.hero{background:var(--field);border-bottom:3px solid var(--edge);padding-top:calc(var(--top) + 14px);padding-bottom:20px}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px Fredoka,sans-serif;min-height:44px}
+.brand svg{width:34px;height:34px}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 24px;align-items:center}
+.hero .brand{grid-column:1/-1}
+.hero p{margin:10px 0 0;font-size:18px;color:light-dark(#3d3650,#e4def5)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--card);border:3px solid var(--edge);border-radius:var(--r);box-shadow:var(--pop);overflow:hidden;text-decoration:none;color:inherit;touch-action:manipulation}
+.feat:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--edge)}
+.feat .tile{aspect-ratio:1;border-bottom:0;border-right:3px solid var(--edge)}
+.feat .tile svg{width:78%}
+.feat>div:last-child{padding:16px;display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:flex-start}
+.feat small{font-weight:800;color:var(--soft);font-size:14px}
+.feat .btn{box-shadow:none;pointer-events:none}
+@media(max-width:640px){.hero .w{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;gap:10px;overflow-x:auto;padding:18px 16px 6px;scrollbar-width:none;max-width:1132px;margin:0 auto}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;border-radius:99px;font-size:16px;box-shadow:none}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,44vw),1fr));gap:16px;padding-top:12px;padding-bottom:calc(110px + var(--bot))}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px}}
+.card{position:relative;background:var(--card);border:3px solid var(--edge);border-radius:var(--r);box-shadow:var(--pop);overflow:hidden;display:flex;flex-direction:column}
+.card>a{text-decoration:none;color:inherit;display:flex;flex-direction:column;flex:1;touch-action:manipulation}
+.card>a:active{transform:translate(2px,3px)}
+.tile{aspect-ratio:4/3;background:var(--c);border-bottom:3px solid var(--edge);display:grid;place-items:center}
+.tile svg{width:58%;height:auto;max-height:80%}
+.info{padding:10px 12px 14px}
+.info h3{font-size:19px}
+.info small{display:block;color:var(--soft);font-size:14px;font-weight:700;margin-top:4px}
+.soon{position:absolute;left:10px;top:10px;background:var(--card);border:2px solid var(--edge);border-radius:99px;font-size:13px;font-weight:800;padding:2px 9px}
+.fav{position:absolute;right:6px;top:6px;box-shadow:none;border-width:2px;width:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%}
+.fav[aria-pressed=true] svg{fill:var(--sun);stroke:var(--edge)}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:40px 0}
+.note{grid-column:1/-1;color:var(--soft);font-size:14px;margin:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:3px solid var(--edge);display:flex;justify-content:center;gap:4px;padding:6px max(8px,var(--left)) calc(6px + var(--bot)) max(8px,var(--right));z-index:5}
+.tabs button{flex:1;max-width:200px;flex-direction:column;gap:2px;border:0;box-shadow:none;background:none;font-size:13px;min-height:56px;border-radius:12px}
+.tabs button[aria-current=true]{background:var(--sun);color:#1d1a2b}
+/* game shell */
+.shell{position:fixed;inset:0;background:var(--bg);padding:var(--top) var(--right) var(--bot) var(--left)}
+.shell iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.wait{height:100%;background:var(--c);display:grid;place-items:center;text-align:center;padding:24px}
+.wait>div{background:var(--card);border:3px solid var(--edge);border-radius:var(--r);box-shadow:var(--pop);padding:24px;max-width:420px}
+.wait svg{width:110px;height:auto}
+.wait p{color:var(--soft);max-width:24em;margin:10px auto 0}
+button.tab{position:fixed;left:var(--left);top:22%;z-index:8;width:22px;min-width:22px;height:64px;min-height:64px;padding:0;border-radius:0 12px 12px 0;border-left:0;border-width:2px;box-shadow:none;opacity:.5;background:var(--card)}
+button.tab:hover,button.tab:focus-visible{opacity:1}
+button.tab svg{width:16px;height:16px}
+.sheet .acts{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px}.sheet .acts>*{flex:1 1 120px}
+.sheet{position:fixed;inset:0;background:rgba(12,10,20,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet>div{background:var(--bg);border:3px solid var(--edge);border-bottom:0;border-radius:24px 24px 0 0;width:100%;max-width:620px;max-height:80dvh;overflow:auto;padding:20px max(20px,var(--right)) calc(24px + var(--bot)) max(20px,var(--left))}
+.sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.sheet ol{padding-left:22px;margin:8px 0 0}.sheet li{margin-bottom:6px}
+.sheet .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sheet .meta span{background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<script>
+{
+/* ---------- Games ----------
+   To add a game: put its one-page HTML file in games/ and add one entry below.
+   c = tile colour, min/max = players, mins = typical minutes, pic = tile picture name.
+   A game links ../theme.css for the site style and listens for the message 'otg-restart' to start over. */
+const games=[
+ {id:'skyline-siege',name:'Skyline Siege',c:'#ff9a3c',min:1,max:1,mins:10,pic:'robot',file:'games/skyline-siege.html',
+  rules:['Turn your phone sideways. The controls sit in a strip under the game.','Use the arrows to run, and Jump over boxes, pipes and holes in the street. Falling in a hole ends the game.','Hold Fire to shoot. You start with a pistol. A shotgun, machine gun, RPG and med kits drop from the sky. Run over one to grab it, then tap Switch.','Each robot has a health bar. The pistol takes 3 hits, the machine gun 2, and the shotgun and RPG 1.','Robots come from both sides and from above, with swords, light blades or bare fists.','Clear 3 waves to finish a level. Each level is a new street with more and tougher robots.']},
+ {id:'freeway',name:'Freeway Rush',c:'var(--mint)',min:1,max:1,mins:3,pic:'road',file:'games/freeway.html',
+  rules:['Your car stays near the bottom of the screen while traffic comes toward you.','Hold Left or Right to change lanes. Hold Gas to speed up and Brake to slow down.','Traffic gets heavier the farther you go.','Hit a car or run off the road and the game ends.','Score is 1,000 points per mile plus 10 points per second. Take turns and beat each other\'s best.']},
+ {id:'ivory-falls',name:'Ivory Falls',c:'var(--grape)',min:1,max:1,mins:3,pic:'keys',file:'games/ivory-falls.html',
+  rules:['Pick a song and a difficulty, then tap Play.','Tap the coloured circle at the bottom just as a falling line reaches it.','When a line has a tail, keep holding until the tail ends.','Clean hits build your streak, and long streaks multiply your score.','You can also play your own MP3, M4A or WAV song file. Take turns and compare scores.']},
+ {id:'rat-race',name:'Egyptian Rat Race',c:'var(--sky)',min:2,max:2,mins:10,pic:'slap',file:'games/rat-race.html',
+  rules:['Lay the phone flat between two players. Coral plays from the bottom, sky blue from the top.','Take turns tapping Play card to flip onto the pile.','A face card is a challenge: the other player gets 1 try for a Jack, 2 for a Queen, 3 for a King, 4 for an Ace. If none of their tries is a face card, the challenger takes the pile.','Hit SLAP when a slap rule shows, such as doubles or a sandwich. First slap wins the pile. A wrong slap burns a card.','Win by holding all the cards. Turn slap rules on or off from the pause button.']},
+ {id:'ultimate-tic-tac-toe',name:'Ultimate tic-tac-toe',c:'var(--coral)',min:1,max:2,mins:15,pic:'ult',file:'games/ultimate-tic-tac-toe.html',
+  rules:['The big board is nine small tic-tac-toe boards. X goes first and can play in any square.','Where you play sends your opponent: the square you pick inside a small board decides which small board they must play in next. The highlighted board shows where to move.','Get three in a row on a small board to win it. It becomes your X or O on the big board.','If you are sent to a board that is won or full, you can play in any open board.','Win three small boards in a row to win the game. Play a friend on one device, or the computer.']},
+ {id:'memory-match',name:'Memory match',c:'var(--sun)',min:1,max:4,mins:5,pic:'cards',
+  rules:['Flip two cards on your turn.','Keep them if they match and go again.','Most pairs wins.']},
+ {id:'car-bingo',name:'Car bingo',c:'#ff9a3c',min:2,max:6,mins:15,pic:'car',
+  rules:['Everyone gets a card of things to spot out the window.','Tap a square when you see it.','First to fill a line wins.']},
+ {id:'dots-and-boxes',name:'Dots and boxes',c:'var(--sky)',min:2,max:2,mins:5,pic:'dots',
+  rules:['Take turns drawing one line between dots.','Close a box to claim it and go again.','Most boxes wins.']},
+ {id:'word-chain',name:'Word chain',c:'var(--sun)',min:2,max:6,mins:5,pic:'abc',
+  rules:['Say a word that starts with the last letter of the word before.','No repeats.','Run out of time and you are out.']},
+ {id:'twenty-questions',name:'Twenty questions',c:'#ff9a3c',min:2,max:8,mins:10,pic:'q',
+  rules:['One person thinks of something.','Everyone else asks yes or no questions.','Guess it in twenty or fewer.']}
+];
+
+const I={
+ back:'<path d="M15 5l-7 7 7 7"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/>',
+ again:'<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>',star:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+ dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".8" fill="currentColor"/><circle cx="15" cy="15" r=".8" fill="currentColor"/><circle cx="15" cy="9" r=".8" fill="currentColor"/><circle cx="9" cy="15" r=".8" fill="currentColor"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',menu:'<path d="M12 5v.01M12 12v.01M12 19v.01"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const S='stroke="#1d1a2b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+const P={
+ slap:`<svg viewBox="0 0 100 100"><rect x="16" y="22" width="40" height="56" rx="7" fill="#fff" ${S} transform="rotate(-12 36 50)"/><rect x="44" y="20" width="40" height="56" rx="7" fill="#fff" ${S} transform="rotate(10 64 48)"/><text x="64" y="58" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="#d6283a" transform="rotate(10 64 48)">J</text><text x="34" y="60" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="#1d1a2b" transform="rotate(-12 36 50)">J</text><path d="M50 8v8M30 12l5 7M70 12l-5 7" ${S}/></svg>`,
+ robot:`<svg viewBox="0 0 100 100"><path d="M42 50v22M42 72l-10 18M42 72l10 18M42 56l16-10M42 56l-12 10" ${S} fill="none"/><rect x="32" y="26" width="20" height="18" rx="3" fill="#d9d4e8" ${S}/><rect x="44" y="32" width="6" height="5" fill="#ff4f5e"/><path d="M42 26v-8" ${S}/><path d="M58 46l22-30" stroke="#ff4f5e" stroke-width="10" stroke-linecap="round" opacity=".5"/><path d="M58 46l22-30" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`,
+ road:`<svg viewBox="0 0 100 100"><path d="M30 6h40l10 88H20z" fill="#3d3850" ${S}/><path d="M50 12v12M50 38v12M50 64v12" stroke="#fff8e6" stroke-width="4" stroke-linecap="round"/><rect x="56" y="20" width="14" height="22" rx="4" fill="#ffc93c" ${S}/><rect x="31" y="60" width="16" height="26" rx="4" fill="#ff4f5e" ${S}/></svg>`,
+ keys:`<svg viewBox="0 0 100 100"><rect x="10" y="56" width="80" height="34" rx="6" fill="#fff" ${S}/><path d="M30 56v34M50 56v34M70 56v34" ${S}/><rect x="24" y="56" width="12" height="18" rx="2" fill="#1d1a2b"/><rect x="44" y="56" width="12" height="18" rx="2" fill="#1d1a2b"/><rect x="64" y="56" width="12" height="18" rx="2" fill="#1d1a2b"/><rect x="14" y="28" width="16" height="10" rx="5" fill="#ff4f5e" ${S}/><rect x="54" y="12" width="16" height="10" rx="5" fill="#5cc8ff" ${S}/><path d="M62 22v18" ${S}/><rect x="54" y="38" width="16" height="10" rx="5" fill="#ffc93c" ${S}/></svg>`,
+ ult:`<svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="10" fill="#fff" stroke="#1d1a2b" stroke-width="4"/><path d="M35.3 12v76M64.7 12v76M12 35.3h76M12 64.7h76" ${S} fill="none"/>${[0,1,2].map(i=>[0,1,2].map(j=>`<path d="M${14+i*29.3} ${24+j*29.3}h18M${14+i*29.3} ${30+j*29.3}h18M${20+i*29.3} ${18+j*29.3}v18M${26+i*29.3} ${18+j*29.3}v18" stroke="#c9c2ad" stroke-width="1.6"/>`).join('')).join('')}<path d="M44 14l12 12M56 14L44 26" stroke="#ff4f5e" stroke-width="5" stroke-linecap="round"/><circle cx="21" cy="79" r="7" fill="none" stroke="#1683c9" stroke-width="5"/><path d="M73 44l12 12M85 44L73 56" stroke="#ff4f5e" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="7" fill="none" stroke="#1683c9" stroke-width="5"/></svg>`,
+ ttt:`<svg viewBox="0 0 100 100"><path d="M37 10v80M63 10v80M10 37h80M10 63h80" ${S} fill="none"/><path d="M16 16l14 14M30 16L16 30" ${S}/><circle cx="76" cy="50" r="8" fill="#fff" ${S}/><path d="M43 70l14 14M57 70L43 84" ${S}/></svg>`,
+ cards:`<svg viewBox="0 0 100 100"><rect x="14" y="24" width="38" height="54" rx="7" fill="#fff" ${S} transform="rotate(-10 33 51)"/><rect x="48" y="20" width="38" height="54" rx="7" fill="#ffc93c" ${S} transform="rotate(8 67 47)"/><circle cx="67" cy="47" r="8" fill="#ff4f5e" ${S}/></svg>`,
+ car:`<svg viewBox="0 0 100 100"><path d="M14 62v-10l10-16h40l14 16h8v10z" fill="#ff4f5e" ${S}/><path d="M30 40h14v12H24zM50 40h12l8 12H50z" fill="#fff" ${S}/><circle cx="30" cy="64" r="9" fill="#fff" ${S}/><circle cx="72" cy="64" r="9" fill="#fff" ${S}/></svg>`,
+ dots:`<svg viewBox="0 0 100 100"><path d="M22 22h28v28H22z" fill="#fff" ${S}/><path d="M50 22h28M50 50v28" ${S}/>${[22,50,78].map(x=>[22,50,78].map(y=>`<circle cx="${x}" cy="${y}" r="6" fill="#1d1a2b"/>`).join('')).join('')}</svg>`,
+ abc:`<svg viewBox="0 0 100 100">${['C','A','T'].map((l,i)=>`<g transform="translate(${8+i*29} ${30+(i%2)*10})"><rect width="26" height="28" rx="5" fill="#fff" ${S}/><text x="13" y="21" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="#1d1a2b">${l}</text></g>`).join('')}</svg>`,
+ q:`<svg viewBox="0 0 100 100"><path d="M18 22h64v44H48l-16 14V66H18z" fill="#fff" ${S}/><text x="50" y="58" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="36" fill="#1d1a2b">?</text></svg>`
+};
+
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const view=document.getElementById('view');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let favs=store.get('otg-favs',[]),filter=store.get('otg-filter','all'),tab='all';
+const filters=[['all','All games'],['two','2 players'],['group','3 or more'],['quick','5 min or less']];
+const pass={all:()=>true,two:g=>g.min<=2&&g.max>=2,group:g=>g.max>=3,quick:g=>g.mins<=5};
+const who=g=>g.min===g.max?g.min+(g.min===1?' player':' players'):g.min===1?'1 to '+g.max+' players':g.min+' to '+g.max+' players';
+
+function cards(){
+ let list=games.filter(pass[filter]||pass.all);
+ if(tab==='fav')list=list.filter(g=>favs.includes(g.id));
+ const out=list.map(g=>`<div class="card" style="--c:${g.c}">
+  <a href="#${esc(g.id)}"><div class="tile">${P[g.pic]||P.q}</div><div class="info"><h3>${esc(g.name)}</h3><small>${who(g)} · ${g.mins} min</small></div></a>
+  ${g.file?'':'<span class="soon">Coming soon</span>'}
+  <button class="fav" data-id="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}" aria-label="Favourite ${esc(g.name)}">${ic('star')}</button></div>`).join('');
+ return out||`<p class="empty">${tab==='fav'?'Tap the star on a game to keep it here.':'No games match this filter yet.'}</p>`;
+}
+
+function feat(){
+ const g=games.find(x=>x.file);if(!g)return'';
+ return `<a class="feat" href="#${esc(g.id)}" style="--c:${g.c}"><div class="tile">${P[g.pic]||P.q}</div><div><small>Newest game</small><h2>${esc(g.name)}</h2><span class="btn go">Play</span></div></a>`;
+}
+
+function home(){
+ document.body.className='';document.title='On The Go';
+ view.innerHTML=`
+ <section class="hero pad"><div class="w">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#ff4f5e" stroke="#1d1a2b" stroke-width="2.4"/><circle cx="8" cy="8" r="2" fill="#fff"/><circle cx="16" cy="16" r="2" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>On The Go</div>
+  <div><h1>Pick a game</h1><p>Quick games for the family to play together, wherever we are.</p></div>
+  ${feat()}
+ </div></section>
+ <div class="chips" role="group" aria-label="Filter games">${filters.map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===filter}">${l}</button>`).join('')}</div>
+ <section class="grid pad w" id="grid">${cards()}<p class="note">The "coming soon" games are sample ideas, not real games yet.</p></section>
+ <nav class="tabs" aria-label="Site">
+  <button data-t="all" aria-current="${tab==='all'}">${ic('grid')}Games</button>
+  <button data-t="fav" aria-current="${tab==='fav'}">${ic('star')}Favourites</button>
+  <button data-t="pick">${ic('dice')}Pick for us</button>
+ </nav>`;
+}
+
+function play(g){
+ document.body.className='play';document.title=g.name+' · On The Go';
+ view.innerHTML=`<div class="shell" style="--c:${g.c}">${g.file?`<iframe id="game" src="${esc(g.file)}" title="${esc(g.name)}" allow="autoplay; fullscreen"></iframe>`:
+   `<div class="wait"><div>${P[g.pic]||P.q}<h2>Coming soon</h2><p>This game's page is ready. Once the game file is added, it plays right here, full screen.</p><p><a class="btn" href="#">${ic('back')}All games</a></p></div></div>`}</div>
+ <button class="tab" id="rules" aria-label="Game menu">${ic('menu')}</button>
+ <div class="sheet" id="sheet"><div role="dialog" aria-modal="true" aria-labelledby="sh">
+  <header><h2 id="sh">${esc(g.name)}</h2><button class="round" id="close" aria-label="Close">${ic('x')}</button></header>
+  <div class="acts"><a class="btn" href="#">${ic('back')}All games</a>${g.file?`<button id="again" class="go">${ic('again')}Restart</button>`:''}</div>
+  <h3>How to play</h3>
+  <ol>${g.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ol>
+  <div class="meta"><span>${who(g)}</span><span>About ${g.mins} min</span></div>
+ </div></div>`;
+}
+
+function route(){
+ const g=games.find(x=>x.id===location.hash.slice(1));
+ g?play(g):home();
+ window.scrollTo(0,0);
+}
+
+view.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.f){filter=b.dataset.f;store.set('otg-filter',filter);home();return}
+ if(b.classList.contains('fav')){const id=b.dataset.id;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];store.set('otg-favs',favs);b.setAttribute('aria-pressed',favs.includes(id));if(tab==='fav')home();return}
+ if(b.dataset.t==='pick'){const pool=games.filter(g=>g.file);const g=pool[Math.floor(Math.random()*pool.length)]||games[0];location.hash=g.id;return}
+ if(b.dataset.t){tab=b.dataset.t;home();return}
+ const sh=document.getElementById('sheet');
+ if(b.id==='rules')sh.classList.add('on');
+ if(b.id==='close')sh.classList.remove('on');
+ if(b.id==='again'){sh.classList.remove('on');const f=document.getElementById('game');try{f.contentWindow.postMessage('otg-restart','*')}catch(e){f.src=f.src}}
+});
+view.addEventListener('click',e=>{if(e.target.id==='sheet')e.target.classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const sh=document.getElementById('sheet');if(sh&&sh.classList.contains('on'))sh.classList.remove('on');else if(location.hash)location.hash=''}});
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>

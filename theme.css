@@ -1,0 +1,31 @@
+/* On The Go site style. Every page and every game links this file so they all match. */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap");
+:root{color-scheme:light dark;
+--sun:#ffc93c;            /* main field colour */
+--coral:#ff4f5e;          /* accent: player one, important actions */
+--sky:#5cc8ff;            /* support: player two, info */
+--mint:#46d4a8;           /* extra game colour */
+--grape:#9b7bff;          /* extra game colour */
+--bg:light-dark(#fff8e6,#1d1a2b);
+--field:light-dark(#ffc93c,#2b2547);
+--card:light-dark(#ffffff,#2a2640);
+--ink:light-dark(#1d1a2b,#fff8e6);
+--soft:light-dark(#5e5874,#c3bdd8);
+--edge:light-dark(#1d1a2b,#0c0a14);
+--pop:3px 4px 0 var(--edge);
+--r:18px;
+--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
+--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,8vw,52px)}h2{font-size:clamp(24px,5vw,32px)}h3{font-size:20px}
+button,a.btn{font:700 17px/1 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--edge);border-radius:14px;box-shadow:var(--pop);min-height:48px;min-width:48px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active,a.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--edge)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+button.go{background:var(--coral);color:#fff}
+button.round{border-radius:50%;padding:0;width:48px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Freeway Rush</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:flex;flex-direction:column;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px 6px;background:var(--card);border-bottom:2px solid var(--edge)}
+.hud div{text-align:center;font-size:12px;font-weight:800;color:var(--soft);line-height:1.1}
+.hud b{display:block;font:700 18px/1.1 Fredoka,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.hud .sc b{color:light-dark(#e8364a,#ff6f7c)}
+#stage{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pad{display:grid;grid-template-columns:1fr 1fr 12px 1fr 1fr;gap:6px;padding:5px 6px;background:var(--card);border-top:2px solid var(--edge)}
+.pad button{height:60px;padding:0;font:700 15px Fredoka,sans-serif;flex-direction:column;gap:2px;touch-action:none}
+.pad button.on{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--edge);background:var(--sun);color:#1d1a2b}
+.pad .gas{background:light-dark(#c8f3e4,#1f5c4c)}
+.pad .brk{background:light-dark(#ffd5d9,#5a2430)}
+.pad svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:700px){.pad{grid-template-columns:120px 120px 1fr 120px 120px}.pad button{height:72px}}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:color-mix(in srgb,var(--bg) 78%,transparent);z-index:3}
+.ov[hidden]{display:none}
+.card{width:100%;max-width:400px;max-height:100%;overflow:auto;background:var(--card);border:3px solid var(--edge);border-radius:var(--r);box-shadow:var(--pop);padding:20px}
+.card h1{font-size:38px;margin:0 0 8px}.card h2{font-size:32px;margin:0 0 6px}
+.card p{margin:0 0 12px}
+.card ul{margin:0 0 14px;padding-left:20px}.card li{margin:3px 0}
+.card button{width:100%;font-size:19px;min-height:56px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 16px}
+.res div{border:3px solid var(--edge);border-radius:14px;padding:8px 12px;background:var(--bg);font-size:13px;font-weight:700;color:var(--soft)}
+.res b{display:block;font:700 26px Fredoka,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.res .big{grid-column:1/-1}.res .big b{font-size:40px;color:light-dark(#e8364a,#ff6f7c)}
+#best{font-weight:800}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div>mph<b id="hSpd">0</b></div>
+  <div>miles<b id="hMi">0.00</b></div>
+  <div>time<b id="hT">0:00</b></div>
+  <div class="sc">score<b id="hSc">0</b></div>
+</div>
+<div id="stage">
+  <canvas id="cv" aria-label="Freeway seen from above with your car near the bottom and traffic ahead"></canvas>
+  <div class="ov" id="startOv"><div class="card">
+    <h1>Freeway Rush</h1>
+    <p>Go as far and as fast as you can without crashing.</p>
+    <ul>
+      <li>Hold <b>Left</b> and <b>Right</b> to change lanes.</li>
+      <li>Hold <b>Gas</b> to speed up and <b>Brake</b> to slow down. Let go to hold your speed.</li>
+      <li>Traffic gets heavier the farther you go.</li>
+      <li>Hit a car or run off the road and the game ends.</li>
+      <li>Score: 1,000 points per mile, plus 10 points per second you survive.</li>
+    </ul>
+    <p id="best"></p>
+    <button class="go" id="startBtn">Start driving</button>
+  </div></div>
+  <div class="ov" id="endOv" hidden><div class="card">
+    <h2 id="endTitle">Crash!</h2>
+    <p id="endWhy"></p>
+    <div class="res">
+      <div class="big"><b id="rSc">0</b><span id="rBest">score</span></div>
+      <div><b id="rMi">0</b>miles</div>
+      <div><b id="rT">0:00</b>time</div>
+      <div><b id="rTop">0</b>top mph</div>
+      <div><b id="rPass">0</b>cars passed</div>
+    </div>
+    <button class="go" id="againBtn">Drive again</button>
+  </div></div>
+</div>
+<div class="pad">
+  <button id="bL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Left</button>
+  <button id="bR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Right</button>
+  <span></span>
+  <button id="bB" class="brk" aria-label="Brake"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>Brake</button>
+  <button id="bG" class="gas" aria-label="Gas"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>Gas</button>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d');
+const LANES=4,MIN=25,MAX=150,START=55;
+const COLS=['#5cc8ff','#ffc93c','#9b7bff','#46d4a8','#ff9a3c','#ffffff'];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let best=store.get('fw-best',0);
+let W=0,H=0,road={},C={},s=null,run=false,last=0,loopId=0;
+const keys={L:0,R:0,G:0,B:0};
+
+function dark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function colors(){C=dark()?{grass:'#1f5c4c',tree:'#17463a',road:'#2a2640',line:'#e8e0cc',edge:'#ffc93c',ink:'#0c0a14'}:{grass:'#46d4a8',tree:'#2fae86',road:'#3d3850',line:'#fff8e6',edge:'#ffc93c',ink:'#1d1a2b'}}
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);colors();
+  const rw=Math.min(W*.86,620),x=(W-rw)/2,lw=rw/LANES;
+  road={x,w:rw,lw,cw:lw*.56,ch:lw*.56*1.75,k:H/150};
+  if(s){s.px=Math.min(Math.max(s.px,road.x),road.x+road.w);s.py=H*.76}
+  if(!run)draw();
+}
+new ResizeObserver(resize).observe(cv);
+new MutationObserver(()=>{colors();if(!run)draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function fresh(){
+  return{px:road.x+road.lw*1.5,py:H*.76,v:START,mi:0,t:0,scroll:0,next:H*.5,cars:[],trees:[],top:START,passed:0,over:false,why:'',flash:0};
+}
+const score=()=>Math.round(s.mi*1000+s.t*10);
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+
+function spawn(){
+  const {lw,ch}=road,busy=[0,0,0,0];
+  for(const c of s.cars)if(c.y<ch*2.6)busy[c.lane]=1;
+  const free=[0,1,2,3].filter(l=>!busy[l]);
+  if(free.length<2)return;
+  const lane=free[Math.floor(Math.random()*free.length)];
+  const truck=Math.random()<.18,len=truck?ch*1.7:ch;
+  const v=truck?35+Math.random()*15:40+Math.random()*30;
+  s.cars.push({lane,x:road.x+lw*(lane+.5),y:-len,len,v,truck,col:COLS[Math.floor(Math.random()*COLS.length)],passed:false});
+  /* Heavier traffic the farther you go: two cars at once after mile 1 sometimes */
+  if(s.mi>1&&free.length>2&&Math.random()<Math.min(.5,s.mi*.08)){
+    const l2=free.filter(l=>l!==lane)[Math.floor(Math.random()*(free.length-1))];
+    s.cars.push({lane:l2,x:road.x+lw*(l2+.5),y:-ch*(1+Math.random()),len:ch,v:40+Math.random()*30,truck:false,col:COLS[Math.floor(Math.random()*COLS.length)],passed:false});
+  }
+}
+
+function step(dt){
+  const {k,lw,cw,ch}=road;
+  if(keys.G)s.v=Math.min(MAX,s.v+38*dt);
+  if(keys.B)s.v=Math.max(MIN,s.v-70*dt);
+  s.top=Math.max(s.top,s.v);
+  const steer=(keys.R-keys.L)*lw*(2.2+s.v/60)*dt;
+  s.px+=steer;
+  const dy=s.v*k*dt;
+  s.scroll=(s.scroll+dy)%(H);
+  s.mi+=s.v*dt/3600;s.t+=dt;
+  /* Spawning: gap between new cars shrinks with distance */
+  s.next-=dy;
+  if(s.next<=0){spawn();s.next=Math.max(ch*1.3,H*.75-s.mi*H*.07)*(0.7+Math.random()*.6)}
+  /* Traffic moves down the screen at your speed minus theirs */
+  for(const c of s.cars){c.y+=(s.v-c.v)*k*dt}
+  /* Keep cars in one lane from overlapping */
+  for(const a of s.cars)for(const b of s.cars)if(a!==b&&a.lane===b.lane&&a.y<b.y&&b.y-(a.y+a.len)<ch*.4&&a.v<b.v)a.v=b.v;
+  for(const c of s.cars)if(!c.passed&&c.y>s.py+ch){c.passed=true;s.passed++}
+  s.cars=s.cars.filter(c=>c.y<H+ch*2&&c.y>-H);
+  /* Trees on the shoulders */
+  for(const t of s.trees)t.y+=dy;
+  s.trees=s.trees.filter(t=>t.y<H+40);
+  if(Math.random()<dt*3){const side=Math.random()<.5,gw=road.x;if(gw>18)s.trees.push({x:side?gw*(.2+Math.random()*.6):road.x+road.w+gw*(.2+Math.random()*.6),y:-30,r:Math.min(gw*.3,14+Math.random()*8)})}
+  /* Crash checks */
+  const pl=s.px-cw/2,pr=s.px+cw/2,pt=s.py-ch/2,pb=s.py+ch/2,m=cw*.1;
+  if(pl<road.x-cw*.15||pr>road.x+road.w+cw*.15)return end('You ran off the road.');
+  for(const c of s.cars){const l=c.x-cw/2,r=c.x+cw/2;if(pr-m>l&&pl+m<r&&pb-m>c.y&&pt+m<c.y+c.len)return end('You hit another car.')}
+  hud();
+}
+function hud(){$('hSpd').textContent=Math.round(s.v);$('hMi').textContent=s.mi.toFixed(2);$('hT').textContent=fmt(s.t);$('hSc').textContent=score().toLocaleString()}
+
+function car(x,y,w,h,col,me,truck){
+  g.save();g.translate(x,y);
+  g.fillStyle='rgba(0,0,0,.25)';rr(-w/2+3,4,w,h,w*.25);g.fill();
+  g.fillStyle=col;g.strokeStyle=C.ink;g.lineWidth=2.5;rr(-w/2,0,w,h,w*.25);g.fill();g.stroke();
+  g.fillStyle=me?'#bfe9ff':'#1d1a2b';
+  if(truck){g.fillStyle='#1d1a2b';rr(-w*.36,h-w*.75,w*.72,w*.45,4);g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.beginPath();g.moveTo(-w/2+3,h-w*1);g.lineTo(w/2-3,h-w*1);g.stroke()}
+  else if(me){rr(-w*.36,h*.18,w*.72,h*.2,4);g.fill();rr(-w*.32,h*.66,w*.64,h*.14,4);g.fill();
+    g.fillStyle='#fff8e6';g.fillRect(-w*.42,h*.02,w*.2,h*.05);g.fillRect(w*.22,h*.02,w*.2,h*.05);
+    g.fillStyle='#fff';g.fillRect(-w*.06,h*.42,w*.12,h*.2)}
+  else{g.globalAlpha=.85;rr(-w*.34,h*.6,w*.68,h*.18,4);g.fill();rr(-w*.3,h*.22,w*.6,h*.13,4);g.fill();g.globalAlpha=1;
+    g.fillStyle='#ff4f5e';g.fillRect(-w*.42,h*.02,w*.18,h*.05);g.fillRect(w*.24,h*.02,w*.18,h*.05)}
+  g.restore();
+}
+function rr(x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
+
+function draw(){
+  if(!W||!road.w)return;
+  const {x,w,lw,cw,ch}=road,sc=s?s.scroll:0;
+  g.fillStyle=C.grass;g.fillRect(0,0,W,H);
+  if(s)for(const t of s.trees){g.fillStyle=C.tree;g.beginPath();g.arc(t.x,t.y,t.r,0,Math.PI*2);g.fill()}
+  g.fillStyle=C.road;g.fillRect(x,0,w,H);
+  g.fillStyle=C.edge;g.fillRect(x+4,0,5,H);g.fillRect(x+w-9,0,5,H);
+  g.fillStyle=C.line;const dash=H/8;
+  for(let l=1;l<LANES;l++)for(let y=-dash+(sc%dash);y<H;y+=dash)g.fillRect(x+lw*l-2,y,4,dash*.5);
+  if(!s)return car(x+lw*1.5,H*.76-ch/2,cw,ch,'#ff4f5e',true,false);
+  for(const c of s.cars)car(c.x,c.y,cw*(c.truck?1.05:1),c.len,c.col,false,c.truck);
+  car(s.px,s.py-ch/2,cw,ch,'#ff4f5e',true,false);
+  if(s.flash>0){g.fillStyle='rgba(255,79,94,'+s.flash+')';g.fillRect(0,0,W,H)}
+}
+
+function frame(ts){
+  if(!run)return;
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  step(dt);draw();
+  if(run)loopId=requestAnimationFrame(frame);
+}
+function start(){
+  s=fresh();s.py=H*.76;run=true;last=performance.now();
+  $('startOv').hidden=true;$('endOv').hidden=true;hud();cancelAnimationFrame(loopId);loopId=requestAnimationFrame(frame);
+}
+function end(why){
+  run=false;s.over=true;s.flash=.45;draw();
+  const sc=score(),nb=sc>best;if(nb){best=sc;store.set('fw-best',best)}
+  $('endTitle').textContent=nb?'New best!':'Crash!';$('endWhy').textContent=why;
+  $('rSc').textContent=sc.toLocaleString();$('rBest').textContent=nb?'score':'score · best '+best.toLocaleString();
+  $('rMi').textContent=s.mi.toFixed(2);$('rT').textContent=fmt(s.t);$('rTop').textContent=Math.round(s.top);$('rPass').textContent=s.passed;
+  setTimeout(()=>{$('endOv').hidden=false},350);
+  for(const k in keys)keys[k]=0;document.querySelectorAll('.pad button').forEach(b=>b.classList.remove('on'));
+}
+function showBest(){$('best').textContent=best?'Your best score: '+best.toLocaleString():''}
+showBest();
+
+/* Controls: hold buttons with any finger, several at once */
+const map={bL:'L',bR:'R',bG:'G',bB:'B'};
+for(const id in map){const b=$(id),k=map[id];
+  const on=e=>{e.preventDefault();keys[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+  const off=()=>{keys[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+const KM={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowUp:'G',w:'G',ArrowDown:'B',s:'B'};
+addEventListener('keydown',e=>{const k=KM[e.key];if(k){e.preventDefault();keys[k]=1}});
+addEventListener('keyup',e=>{const k=KM[e.key];if(k)keys[k]=0});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.card'))e.preventDefault()},{passive:false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k in keys)keys[k]=0});
+$('startBtn').onclick=start;$('againBtn').onclick=start;
+/* The site's restart button starts a fresh drive */
+addEventListener('message',e=>{if(e.data==='otg-restart'){run=false;start()}});
+}
+</script>
+</body>
+</html>
