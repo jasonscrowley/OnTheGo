@@ -14,34 +14,34 @@ body{overflow:hidden;-webkit-user-select:none;user-select:none}
 #wrap{position:relative;height:100%;max-width:720px;margin:0 auto}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;padding:6px 8px 0 28px;pointer-events:none}
-.hud .sc{font:700 20px Fredoka,sans-serif;font-variant-numeric:tabular-nums;min-width:84px}
-.hud .sc small{display:block;font:700 13px Nunito,sans-serif;color:var(--soft)}
+.hud .sc{font:700 20px system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:84px}
+.hud .sc small{display:block;font:700 13px system-ui,sans-serif;color:var(--soft)}
 #streakBox{text-align:center}
-#streak{font:700 52px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;display:inline-block}
+#streak{font:700 52px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;display:inline-block}
 #streak.pop{animation:pop .18s ease-out}
 #mult{font-size:13px;font-weight:800;color:var(--felt);min-height:18px}
 @keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
-button#pauseBtn{pointer-events:auto;width:48px;padding:0;border-radius:50%;font:700 16px Fredoka,sans-serif}
+button#pauseBtn{pointer-events:auto;width:48px;padding:0;border-radius:50%;font:700 16px system-ui,sans-serif}
 #prog{position:absolute;left:0;top:0;height:5px;background:var(--felt);width:0}
-#judge{position:absolute;left:0;right:0;top:38%;text-align:center;font:700 32px Fredoka,sans-serif;pointer-events:none;opacity:0}
+#judge{position:absolute;left:0;right:0;top:38%;text-align:center;font:700 32px system-ui,sans-serif;pointer-events:none;opacity:0}
 #judge.show{animation:jd .5s ease-out}
 @keyframes jd{0%{opacity:1;transform:translateY(8px) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:color-mix(in srgb,var(--bg) 80%,transparent)}
 .ov[hidden]{display:none}
-.card{width:100%;max-width:420px;max-height:100%;overflow:auto;background:var(--card);border:3px solid var(--edge);border-radius:var(--r);padding:20px;box-shadow:var(--pop)}
+.card{width:100%;max-width:420px;max-height:100%;overflow:auto;background:var(--card);border:1px solid var(--edge);border-radius:var(--r);padding:20px;box-shadow:var(--pop)}
 h1{font-size:40px;margin:0 0 8px}
 h2{font-size:32px;margin:0 0 10px}
 p{margin:0 0 14px}
 .lbl{font-size:14px;font-weight:800;color:var(--soft);margin:16px 0 6px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-button.b,label.b{flex:1 1 140px;min-height:50px;font:700 16px Nunito,sans-serif;text-align:center}
-label.b{border:3px solid var(--edge);border-radius:14px;background:var(--bg);box-shadow:var(--pop);display:flex;align-items:center;justify-content:center;padding:8px 12px;cursor:pointer}
+button.b,label.b{flex:1 1 140px;min-height:50px;font:700 16px system-ui,sans-serif;text-align:center}
+label.b{border:1px solid var(--edge);border-radius:14px;background:var(--bg);box-shadow:var(--pop);display:flex;align-items:center;justify-content:center;padding:8px 12px;cursor:pointer}
 label.b:focus-within{outline:3px solid var(--sky);outline-offset:2px}
 button.go{font-size:18px}
 button.go:disabled{opacity:.4;cursor:default;transform:none}
-.seg{display:flex;border:3px solid var(--edge);border-radius:14px;overflow:hidden}
+.seg{display:flex;border:1px solid var(--edge);border-radius:14px;overflow:hidden}
 .seg button{flex:1;min-height:46px;border:0;border-radius:0;box-shadow:none;background:var(--bg);font-size:16px}
-.seg button+button{border-left:3px solid var(--edge)}
+.seg button+button{border-left:1px solid var(--edge)}
 .seg button:active{transform:none}
 .seg button[aria-pressed=true]{background:var(--sun);color:#1d1a2b}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
@@ -49,17 +49,17 @@ input[type=range]{width:100%;accent-color:var(--coral);height:32px}
 #status{min-height:24px;font-size:15px;margin-top:12px;font-weight:800}
 .songs{display:grid;gap:10px}
 button.song{justify-content:space-between;gap:10px;min-height:62px;padding:10px 14px;background:var(--bg);text-align:left;font:inherit;box-shadow:none}
-.song b{font:600 19px/1.2 Fredoka,sans-serif}
+.song b{font:600 19px/1.2 system-ui,sans-serif}
 .song small{display:block;color:var(--soft);font-size:13px;font-weight:700}
 .song .tag{font-size:13px;font-weight:800;color:var(--felt);white-space:nowrap;text-align:right}
 button.song[aria-pressed=true]{background:var(--sun);color:#1d1a2b;box-shadow:var(--pop)}
 .song[aria-pressed=true] small,.song[aria-pressed=true] .tag{color:#3d3650}
 .note{font-size:13px;color:var(--soft);margin:14px 0 0}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}
-.stats div{background:var(--bg);border:3px solid var(--edge);border-radius:14px;padding:8px 12px}
-.stats b{display:block;font:700 26px Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.stats div{background:var(--bg);border:1px solid var(--edge);border-radius:14px;padding:8px 12px}
+.stats b{display:block;font:700 26px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .stats span{font-size:13px;font-weight:700;color:var(--soft)}
-#grade{font:700 72px/1 Fredoka,sans-serif;color:var(--felt);float:right;margin-top:-6px}
+#grade{font:700 72px/1 system-ui,sans-serif;color:var(--felt);float:right;margin-top:-6px}
 @media(prefers-reduced-motion:reduce){#streak.pop,#judge.show{animation:none}}
 </style>
 </head>
@@ -398,12 +398,12 @@ function draw(t){
     g.beginPath();g.arc(cx0,hy,R,0,Math.PI*2);
     g.fillStyle=down[l]?col:col+'40';g.fill();
     g.lineWidth=near[l]?7:3.5;g.strokeStyle=near[l]?col:C.ink;g.stroke();
-    if(!playing||t<0){g.fillStyle=down[l]?'#fff':C.ink;g.font='800 13px Nunito, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('TAP',cx0,hy)}
+    if(!playing||t<0){g.fillStyle=down[l]?'#fff':C.ink;g.font='800 13px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('TAP',cx0,hy)}
   }
   const pn=performance.now();
   for(let i=fx.length-1;i>=0;i--){const f=fx[i],a=(pn-f.t)/320;if(a>1){fx.splice(i,1);continue}
     g.strokeStyle=C.lc[f.lane];g.globalAlpha=1-a;g.lineWidth=5*(1-a)+1;g.beginPath();g.arc((f.lane+.5)*lw,hy,R*(1+.6*a),0,Math.PI*2);g.stroke();g.globalAlpha=1}
-  if(playing&&t<0){g.fillStyle=C.ink;g.font='700 64px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(Math.ceil(-t),W/2,H*.42)}
+  if(playing&&t<0){g.fillStyle=C.ink;g.font='700 64px system-ui,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(Math.ceil(-t),W/2,H*.42)}
 }
 resize();
 }
