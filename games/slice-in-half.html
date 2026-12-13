@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Slice in Half</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+/* Slice in Half, On The Go site style. 1 player full screen; 2 players split top (sky, rotated) and bottom (coral). */
+html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.p0{--c:var(--coral)}.p1{--c:var(--sky)}
+.view{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.view.top{transform:rotate(180deg);border-bottom:1px solid var(--edge)}
+#app.solo .view.top{display:none}
+.stage{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.res{position:absolute;left:26px;right:12px;top:10px;text-align:center;pointer-events:none}
+.res b{display:block;font:700 clamp(26px,7vw,38px)/1.1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.res span{display:block;font:600 15px/1.35 var(--font);color:var(--soft);margin-top:4px;text-wrap:balance}
+.res .win{color:var(--c)}
+.bar{display:flex;align-items:center;gap:8px;padding:6px 10px 8px 30px}
+.info{flex:1;font:600 14px/1.25 var(--font);color:var(--soft);font-variant-numeric:tabular-nums}
+.info b{color:var(--ink);font-weight:700}
+.info i{font-style:normal;display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+button.slice{min-width:120px;background:var(--c);border-color:transparent;color:#fff;font-size:17px}
+button.slice[disabled]{opacity:.35;transform:none}
+button.flip[hidden]{display:none}
+button.flip svg{width:22px;height:22px}
+.ov{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px) 34px;overflow:auto;touch-action:pan-y}
+.ov[hidden]{display:none}
+.panel{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+.panel h1{font-size:clamp(32px,9vw,42px)}
+.panel p{margin:-6px 0 4px;color:var(--soft);font-size:16px}
+.lab{font:600 13px var(--font);color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin-bottom:-8px}
+.seg{display:flex;gap:3px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:3px}
+.seg button{flex:1;border:0;background:none;min-height:44px;border-radius:11px;font-size:15px;padding:0 8px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{font-size:14px;color:var(--soft);margin-top:-6px;min-height:2.6em}
+.panel button.go{min-height:54px;font-size:18px;margin-top:4px}
+.best{font:600 14px var(--font);color:var(--soft);text-align:center}
+/* end screen */
+.end{position:fixed;inset:0;z-index:11;background:var(--bg);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.end[hidden]{display:none}
+.end .half{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 16px 16px 34px;text-align:center}
+.end .half.top{transform:rotate(180deg);border-bottom:1px solid var(--edge)}
+.end.solo .half.top{display:none}
+.end h2{font-size:clamp(30px,8vw,44px);color:var(--c)}
+.end.solo h2{color:var(--ink)}
+.end p{margin:0;color:var(--soft);font-size:16px;font-variant-numeric:tabular-nums}
+.end .big{font:700 clamp(44px,13vw,64px)/1 var(--font);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+.end .btns{display:flex;gap:10px;margin-top:12px;width:100%;max-width:340px}
+.end .btns button{flex:1}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .25s 2}
+</style>
+</head>
+<body>
+<div id="app" class="solo">
+  <section class="view top p1" data-p="1">
+    <div class="stage"><canvas></canvas><div class="res"></div></div>
+    <div class="bar"><div class="info"></div><button class="flip round" aria-label="Turn the line"></button><button class="slice">Slice</button></div>
+  </section>
+  <section class="view p0" data-p="0">
+    <div class="stage"><canvas></canvas><div class="res"></div></div>
+    <div class="bar"><div class="info"></div><button class="flip round" aria-label="Turn the line"></button><button class="slice">Slice</button></div>
+  </section>
+</div>
+
+<div class="ov" id="menu">
+  <div class="panel">
+    <h1>Slice in Half</h1>
+    <p>Cut each shape into two halves as close to 50% and 50% as you can.</p>
+    <div class="lab">Players</div>
+    <div class="seg" data-k="players"><button data-v="1">1 player</button><button data-v="2">2 players</button></div>
+    <div class="lab">Cut</div>
+    <div class="seg" data-k="cut"><button data-v="slider">Slider</button><button data-v="free">Free line</button></div>
+    <div class="lab">Shapes</div>
+    <div class="seg" data-k="set"><button data-v="simple">Simple</button><button data-v="mix">Mixed</button><button data-v="weird">Weird</button></div>
+    <div class="hint" id="hint"></div>
+    <button class="go" id="start">Start</button>
+    <div class="best" id="best"></div>
+  </div>
+</div>
+
+<div class="end" id="end" hidden>
+  <div class="half top p1"><h2></h2><div class="big"></div><p></p></div>
+  <div class="half p0"><h2></h2><div class="big"></div><p></p>
+    <div class="btns"><button id="menuBtn">Change game</button><button class="go" id="again">Play again</button></div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+const TAU=Math.PI*2;
+const opts=Object.assign({players:1,cut:'slider',set:'mix'},store.get('otg-slice-opts',{}));
+const names=['Coral','Sky'];
+const COLORS=['#22c58b','#8b6cff','#ffb020','#13a8b8','#f06aa8','#ff8a3d','#5b7cfa'];
+const ICON_FLIP='<svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4"/></svg>';
+const ICON_FLIP_H='<svg class="i" viewBox="0 0 24 24"><path d="M3 12h18M8 5l4-3 4 3M8 19l4 3 4-3"/></svg>';
+
+/* ---------- shapes: each returns ops, drawn in a -1..1 box. 'add' parts are unioned, 'cut' parts are holes ---------- */
+const circ=(x,y,r)=>c=>c.arc(x,y,r,0,TAU);
+const ell=(x,y,rx,ry,a=0)=>c=>c.ellipse(x,y,rx,ry,a,0,TAU);
+const poly=pts=>c=>{c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath()};
+const rr=(x,y,w,h,r)=>c=>c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);
+const smooth=pts=>c=>{const n=pts.length;const m=i=>[(pts[i][0]+pts[(i+1)%n][0])/2,(pts[i][1]+pts[(i+1)%n][1])/2];
+  let s=m(n-1);c.moveTo(s[0],s[1]);for(let i=0;i<n;i++){const e=m(i);c.quadraticCurveTo(pts[i][0],pts[i][1],e[0],e[1])}c.closePath()};
+const A=f=>({t:'add',f}),C=f=>({t:'cut',f});
+const SIMPLE={
+ Circle:()=>[A(ell(0,0,1,R(.6,1)))],
+ Rectangle:()=>{const w=R(1.1,2),h=R(.7,1.4);return[A(rr(-w/2,-h/2,w,h,.08))]},
+ Triangle:()=>{const o=R(0,TAU);return[A(poly([0,1,2].flatMap(i=>{const a=o+i*TAU/3+R(-.5,.5);return[Math.cos(a),Math.sin(a)]})))]},
+ Hexagon:()=>{const n=RI(5,8);return[A(poly([...Array(n)].flatMap((_,i)=>[Math.cos(i*TAU/n),Math.sin(i*TAU/n)])))]},
+ Heart:()=>[A(c=>{c.moveTo(0,.9);c.bezierCurveTo(-1.25,.05,-.85,-1.05,0,-.45);c.bezierCurveTo(.85,-1.05,1.25,.05,0,.9)})],
+ House:()=>[A(rr(-.65,-.1,1.3,.95,0)),A(poly([-.85,-.05,0,-.85,.85,-.05])),A(rr(.35,-.75,.22,.45,0))],
+ Plus:()=>{const t=R(.25,.4);return[A(rr(-.9,-t,1.8,t*2,.05)),A(rr(-t,-.9,t*2,1.8,.05))]},
+};
+const WEIRD={
+ Star:()=>{const n=RI(5,7),k=R(.38,.55);return[A(poly([...Array(n*2)].flatMap((_,i)=>{const r=i%2?k:1,a=i*Math.PI/n-Math.PI/2;return[r*Math.cos(a),r*Math.sin(a)]})))]},
+ Blob:()=>{const n=RI(7,11);return[A(smooth([...Array(n)].map((_,i)=>{const r=R(.45,1),a=i*TAU/n+R(-.2,.2);return[r*Math.cos(a),r*Math.sin(a)]})))]},
+ Cloud:()=>[A(circ(-.55,.1,.38)),A(circ(-.1,-.25,.5)),A(circ(.45,-.05,.42)),A(circ(.1,.2,.42)),A(rr(-.6,.05,1.2,.45,.2))],
+ Pear:()=>[A(circ(0,.35,.58)),A(circ(0,-.28,.36)),A(poly([-.3,-.1,.3,-.1,.45,.3,-.45,.3])),A(rr(-.04,-.85,.08,.3,.03)),A(ell(.2,-.72,.18,.08,-.5))],
+ Moon:()=>[A(circ(0,0,.95)),C(circ(R(.3,.5),-R(.1,.3),R(.65,.8)))],
+ Donut:()=>[A(circ(0,0,.95)),C(circ(R(-.3,.3),R(-.3,.3),R(.3,.45)))],
+ Bone:()=>[A(rr(-.7,-.18,1.4,.36,.05)),A(circ(-.72,-.2,.24)),A(circ(-.72,.2,.24)),A(circ(.72,-.2,.24)),A(circ(.72,.2,.24))],
+ Mushroom:()=>[A(c=>{c.ellipse(0,0,.95,.75,0,Math.PI,TAU);c.closePath()}),A(rr(-.28,-.05,.56,.9,.12))],
+ Lightning:()=>[A(poly([.25,-1,-.6,.12,-.05,.12,-.3,1,.6,-.22,.05,-.22,.4,-1]))],
+ Fish:()=>[A(ell(-.15,0,.7,.42)),A(poly([.4,0,.98,-.5,.98,.5])),C(circ(-.5,-.1,.07))],
+ Boot:()=>[A(rr(-.5,-.95,.6,1.4,.08)),A(rr(-.5,.25,1.4,.55,.2))],
+ Arrow:()=>[A(poly([-1,-.2,.2,-.2,.2,-.6,1,0,.2,.6,.2,.2,-1,.2]))],
+ Splat:()=>{const n=RI(9,13);const o=[A(smooth([...Array(n)].map((_,i)=>{const r=i%2?R(.35,.55):R(.7,.95),a=i*TAU/n;return[r*Math.cos(a),r*Math.sin(a)]})))];
+   for(let i=0;i<RI(1,3);i++){const a=R(0,TAU);o.push(A(circ(Math.cos(a)*1.05,Math.sin(a)*1.05,R(.08,.15))))}return o},
+ Tree:()=>[A(poly([0,-1,-.55,-.3,.55,-.3])),A(poly([0,-.65,-.75,.25,.75,.25])),A(rr(-.13,.2,.26,.6,.03))],
+ Apple:()=>[A(circ(-.3,.1,.6)),A(circ(.3,.1,.6)),A(ell(.15,-.78,.22,.1,-.6)),C(circ(0,-.62,.12))],
+};
+function makeShape(set,round){
+ const simple=set==='simple'||(set==='mix'&&Math.random()<Math.max(.15,.7-round*.12));
+ const lib=simple?SIMPLE:WEIRD,keys=Object.keys(lib);
+ let k=pick(keys);if(keys.length>1)while(k===lastShape)k=pick(keys);lastShape=k;
+ return{name:k,ops:lib[k](),rot:R(0,TAU),sx:R(.85,1.15)*(Math.random()<.5?-1:1),color:pick(COLORS)};
+}
+let lastShape='';
+
+/* ---------- views ---------- */
+const views=[...document.querySelectorAll('.view')].sort((a,b)=>a.dataset.p-b.dataset.p).map(el=>{
+ const cv=el.querySelector('canvas');
+ return{p:+el.dataset.p,el,cv,ctx:cv.getContext('2d'),res:el.querySelector('.res'),info:el.querySelector('.info'),
+  slice:el.querySelector('.slice'),flip:el.querySelector('.flip'),line:null,orient:'v',state:'aim',r:null,t0:0,wins:0,total:0,offs:[]};
+});
+let G=null,dpr=1;
+
+function paintShape(c,sh,cx,cy,sc,dark){
+ const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
+ x.translate(cx,cy);x.rotate(sh.rot);x.scale(sc*sh.sx,sc);
+ for(const o of sh.ops){x.beginPath();o.f(x);x.globalCompositeOperation=o.t==='cut'?'destination-out':'source-over';x.fillStyle=sh.color;x.fill()}
+ x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';
+ const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(0,0,0,.14)');
+ x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+ if(dark){x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,c.width,c.height)}
+ x.globalCompositeOperation='source-over';
+}
+function bbox(c){
+ const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,w=c.width,h=c.height;
+ let x0=w,y0=h,x1=-1,y1=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>127){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ return{x0,y0,x1,y1,d};
+}
+function layout(v){
+ const W=Math.round(v.cv.clientWidth*dpr),H=Math.round(v.cv.clientHeight*dpr);
+ if(!W||!H)return;
+ v.cv.width=W;v.cv.height=H;
+ const sh=G.shape,img=v.img||(v.img=document.createElement('canvas')),dk=v.dk||(v.dk=document.createElement('canvas'));
+ img.width=dk.width=W;img.height=dk.height=H;
+ // first pass at a guess, then rescale and recentre so the shape fills the stage below the result text
+ const top=H*.2,availH=H-top-24*dpr,availW=W-60*dpr,cx=W/2,cy=H/2,sc=Math.min(W,H)*.4;
+ paintShape(img,sh,cx,cy,sc);let b=bbox(img);
+ const k=Math.min(availW/(b.x1-b.x0+1),availH/(b.y1-b.y0+1),2.5);
+ const ncx=(26*dpr+W-12*dpr)/2-((b.x0+b.x1)/2-cx)*k,ncy=top+availH/2-((b.y0+b.y1)/2-cy)*k;
+ paintShape(img,sh,ncx,ncy,sc*k);paintShape(dk,sh,ncx,ncy,sc*k,true);
+ b=bbox(img);v.box=b;v.mask=b.d;v.W=W;v.H=H;
+}
+function linePx(v){const l=v.line;return l&&{ax:l.ax*v.W,ay:l.ay*v.H,bx:l.bx*v.W,by:l.by*v.H}}
+function setSlider(v,o){
+ v.orient=o;const b=v.box,f=G.f;
+ if(o==='v'){const x=(b.x0+(b.x1-b.x0)*f)/v.W;v.line={ax:x,ay:0,bx:x,by:1}}
+ else{const y=(b.y0+(b.y1-b.y0)*f)/v.H;v.line={ax:0,ay:y,bx:1,by:y}}
+ v.flip.innerHTML=o==='v'?ICON_FLIP:ICON_FLIP_H;
+}
+function measure(v){
+ const L=linePx(v),dx=L.bx-L.ax,dy=L.by-L.ay,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+ const d=v.mask,W=v.W,H=v.H;let a=0,b=0,ax=0,ay=0,bx=0,by=0;
+ for(let y=0;y<H;y++){const ry=y+.5-L.ay;for(let x=0;x<W;x++){if(d[(y*W+x)*4+3]<128)continue;
+  if(ux*ry-uy*(x+.5-L.ax)>0){a++;ax+=x;ay+=y}else{b++;bx+=x;by+=y}}}
+ const t=a+b;return{pa:a/t*100,pb:b/t*100,ca:[ax/(a||1),ay/(a||1)],cb:[bx/(b||1),by/(b||1)],ok:Math.min(a,b)/t>.003,ux,uy};
+}
+
+/* ---------- drawing ---------- */
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(v,now){
+ const x=v.ctx,W=v.W,H=v.H;if(!W)return;
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+ const ink=css('--ink')||'#111';
+ if(v.state==='shown'){
+  const r=v.r,t=Math.min(1,(now-v.t0)/380),e=1-Math.pow(1-t,3),off=10*dpr*e,nx=-r.uy,ny=r.ux,L=linePx(v),big=W+H;
+  const half=(s,im)=>{x.save();x.translate(nx*off*s,ny*off*s);x.beginPath();
+   x.moveTo(L.ax-r.ux*big,L.ay-r.uy*big);x.lineTo(L.ax+r.ux*big,L.ay+r.uy*big);x.lineTo(L.ax+r.ux*big+nx*big*s,L.ay+r.uy*big+ny*big*s);x.lineTo(L.ax-r.ux*big+nx*big*s,L.ay-r.uy*big+ny*big*s);x.closePath();x.clip();
+   x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=14*dpr;x.shadowOffsetY=4*dpr;x.drawImage(im,0,0);x.restore()};
+  half(1,v.img);half(-1,v.dk);
+  x.globalAlpha=.35*e;dashLine(x,L,ink);x.globalAlpha=e;
+  pill(x,r.ca[0]+nx*off,r.ca[1]+ny*off,r.pa);pill(x,r.cb[0]-nx*off,r.cb[1]-ny*off,r.pb);x.globalAlpha=1;
+  if(t<1)requestAnimationFrame(tick);
+  return;
+ }
+ x.save();x.shadowColor='rgba(0,0,0,.16)';x.shadowBlur=16*dpr;x.shadowOffsetY=5*dpr;
+ x.globalAlpha=v.state==='locked'?.35:1;x.drawImage(v.img,0,0);x.restore();
+ const L=linePx(v);if(!L)return;
+ x.globalAlpha=v.state==='locked'?.5:1;
+ if(G.cut==='slider'){
+  x.strokeStyle=ink;x.lineWidth=2*dpr;x.beginPath();x.moveTo(L.ax,L.ay);x.lineTo(L.bx,L.by);x.stroke();
+  const b=v.box,vert=v.orient==='v',kx=vert?L.ax:(b.x0+b.x1)/2,ky=vert?(b.y0+b.y1)/2:L.ay;
+  knob(x,kx,ky,vert);
+ }else{
+  dashLine(x,L,ink,.35);
+  x.strokeStyle=ink;x.lineWidth=2.5*dpr;x.beginPath();x.moveTo(L.ax,L.ay);x.lineTo(L.bx,L.by);x.stroke();
+  for(const [px,py] of [[L.ax,L.ay],[L.bx,L.by]]){x.beginPath();x.arc(px,py,9*dpr,0,TAU);x.fillStyle=css('--card')||'#fff';x.fill();x.lineWidth=2.5*dpr;x.stroke()}
+ }
+ x.globalAlpha=1;
+}
+function dashLine(x,L,ink,a){const dx=L.bx-L.ax,dy=L.by-L.ay,n=Math.hypot(dx,dy)||1,k=(x.canvas.width+x.canvas.height)/n;
+ x.save();if(a)x.globalAlpha*=a;x.strokeStyle=ink;x.lineWidth=1.5*dpr;x.setLineDash([6*dpr,6*dpr]);x.beginPath();x.moveTo(L.ax-dx*k,L.ay-dy*k);x.lineTo(L.bx+dx*k,L.by+dy*k);x.stroke();x.restore()}
+function knob(x,cx,cy,vert){
+ const r=18*dpr;x.save();x.fillStyle=css('--ink')||'#111';x.beginPath();x.arc(cx,cy,r,0,TAU);x.fill();
+ x.strokeStyle=css('--bg')||'#fff';x.lineWidth=2.2*dpr;x.lineCap='round';x.lineJoin='round';x.translate(cx,cy);if(!vert)x.rotate(Math.PI/2);
+ x.beginPath();x.moveTo(-4*dpr,-5*dpr);x.lineTo(-9*dpr,0);x.lineTo(-4*dpr,5*dpr);x.moveTo(4*dpr,-5*dpr);x.lineTo(9*dpr,0);x.lineTo(4*dpr,5*dpr);x.stroke();x.restore();
+}
+function pill(x,cx,cy,p){
+ const s=(Math.round(p*10)/10).toFixed(1)+'%';x.font=`700 ${16*dpr}px -apple-system,BlinkMacSystemFont,system-ui,sans-serif`;
+ const w=x.measureText(s).width+18*dpr,h=28*dpr;x.save();x.shadowColor='rgba(0,0,0,.2)';x.shadowBlur=8*dpr;
+ x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.roundRect?x.roundRect(cx-w/2,cy-h/2,w,h,h/2):x.rect(cx-w/2,cy-h/2,w,h);x.fill();x.restore();
+ x.fillStyle='#111114';x.textAlign='center';x.textBaseline='middle';x.fillText(s,cx,cy+1*dpr);
+}
+function tick(now){active().forEach(v=>draw(v,now||performance.now()))}
+const active=()=>G?views.slice(0,G.players):[];
+
+/* ---------- game flow ---------- */
+const grade=d=>d<.5?'Perfect!':d<1.5?'Great cut':d<3?'Nice':d<6?'Close':d<12?'Not bad':'Way off';
+const scoreOf=d=>Math.max(0,Math.round(100-5*d));
+function start(){
+ store.set('otg-slice-opts',opts);
+ G={players:opts.players,cut:opts.cut,set:opts.set,round:0,rounds:opts.players===2?5:10};
+ $('app').className=G.players===2?'duo':'solo';$('menu').hidden=true;$('end').hidden=true;
+ views.forEach(v=>{v.wins=0;v.total=0;v.offs=[]});
+ lastShape='';next();
+}
+function next(){
+ G.round++;G.shape=makeShape(G.set,G.round);G.f=pick([R(.12,.35),R(.65,.88)]);const ori=pick(['v','h']);
+ requestAnimationFrame(()=>{dpr=Math.min(window.devicePixelRatio||1,2);
+  active().forEach(v=>{v.state='aim';v.r=null;v.line=null;layout(v);if(G.cut==='slider')setSlider(v,ori);ui(v)});tick()});
+}
+function ui(v){
+ const o=views[1-v.p],two=G.players===2;
+ v.flip.hidden=G.cut!=='slider'||v.state!=='aim';
+ v.slice.textContent=v.state==='shown'?(G.round>=G.rounds?'Results':'Next'):'Slice';
+ v.slice.disabled=v.state==='locked'||(v.state==='aim'&&!v.line);
+ v.info.innerHTML=two?`<i></i>Round <b>${G.round}/${G.rounds}</b><br>You <b>${v.wins}</b> – <b>${o.wins}</b> ${names[o.p]}`
+  :`Round <b>${G.round}/${G.rounds}</b> · Score <b>${v.total}</b>`;
+ if(v.state==='aim')v.res.innerHTML=`<span>${G.shape.name}. ${G.cut==='slider'?'Drag to move the line, then tap Slice.':(v.line?'Drag the dots to adjust, then tap Slice.':'Draw a line across the shape.')}</span>`;
+ else if(v.state==='locked')v.res.innerHTML=`<b>Locked in</b><span>Waiting for ${names[o.p]}…</span>`;
+}
+function doSlice(v){
+ if(v.state==='shown'){advance();return}
+ if(v.state!=='aim'||!v.line)return;
+ const r=measure(v);
+ if(!r.ok){v.res.innerHTML='<b>Missed</b><span>Your line has to cut through the shape.</span>';v.el.querySelector('.stage').classList.remove('shake');void v.el.offsetWidth;v.el.querySelector('.stage').classList.add('shake');return}
+ v.r=r;v.off=Math.abs(r.pa-50);v.pts=scoreOf(v.off);v.state='locked';
+ const all=active();
+ if(all.every(w=>w.state==='locked'))reveal();else{ui(v);draw(v,performance.now())}
+}
+function reveal(){
+ const all=active(),now=performance.now();
+ let winner=-1;
+ if(all.length===2){const [a,b]=all;if(Math.abs(a.off-b.off)>=.05)winner=a.off<b.off?0:1;if(winner>=0)all[winner].wins++}
+ all.forEach(v=>{v.state='shown';v.t0=now;v.total+=v.pts;v.offs.push(v.off);
+  const lo=Math.min(v.r.pa,v.r.pb),hi=Math.max(v.r.pa,v.r.pb),f=n=>(Math.round(n*10)/10).toFixed(1);
+  let sub=`${grade(v.off)} · off by ${f(v.off)} · +${v.pts}`;
+  if(all.length===2)sub=winner<0?`${grade(v.off)} · tie round`:winner===v.p?`<span class="win">You win the round</span>${grade(v.off)} · off by ${f(v.off)}`:`${names[1-v.p]} wins the round · you were off by ${f(v.off)}`;
+  v.res.innerHTML=`<b>${f(lo)} / ${f(hi)}</b><span>${sub}</span>`;ui(v)});
+ if(all.length===2)all.forEach(v=>ui(v));
+ requestAnimationFrame(tick);
+}
+function advance(){if(G.round>=G.rounds)finish();else next()}
+function finish(){
+ const e=$('end'),[a,b]=views,avg=v=>(v.offs.reduce((s,n)=>s+n,0)/v.offs.length).toFixed(1);
+ const halves=[e.querySelector('.p0'),e.querySelector('.p1')];
+ e.className='end'+(G.players===1?' solo':'');
+ if(G.players===1){
+  const key=`${G.cut}-${G.set}`,best=store.get('otg-slice-best',{}),prev=best[key]||0,rec=a.total>prev;
+  if(rec){best[key]=a.total;store.set('otg-slice-best',best)}
+  set(halves[0],rec&&prev?'New best!':'Nice slicing',a.total,`out of ${G.rounds*100} · average off by ${avg(a)}%${rec||!prev?'':` · best ${prev}`}`);
+ }else{
+  let w=a.wins===b.wins?(a.total===b.total?-1:(a.total>b.total?0:1)):(a.wins>b.wins?0:1);
+  [a,b].forEach((v,i)=>{const o=[a,b][1-i];
+   set(halves[i],w<0?'It’s a tie':w===i?'You win!':names[1-i]+' wins',`${v.wins} – ${o.wins}`,`Rounds won · your average off ${avg(v)}% · ${v.total} pts`);halves[i].querySelector('h2').style.color=w===i?'':'var(--ink)'});
+ }
+ e.hidden=false;
+}
+function set(h,t,big,p){h.querySelector('h2').textContent=t;h.querySelector('.big').textContent=big;h.querySelector('p').textContent=p}
+
+/* ---------- input ---------- */
+function pt(v,e){const r=v.cv.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;if(v.p===1){x=r.width-x;y=r.height-y}return[x*dpr,y*dpr]}
+views.forEach(v=>{
+ v.cv.addEventListener('pointerdown',e=>{
+  if(!G||v.state!=='aim')return;v.cv.setPointerCapture(e.pointerId);
+  const [x,y]=pt(v,e),L=linePx(v);
+  if(G.cut==='slider'){v.drag={mode:'slide',x,y,l:{...v.line}};return}
+  if(L){const hit=(px,py)=>Math.hypot(px-x,py-y)<34*dpr;if(hit(L.ax,L.ay)){v.drag={mode:'a'};return}if(hit(L.bx,L.by)){v.drag={mode:'b'};return}}
+  v.line={ax:x/v.W,ay:y/v.H,bx:x/v.W,by:y/v.H};v.drag={mode:'b',fresh:true};draw(v,0);
+ });
+ v.cv.addEventListener('pointermove',e=>{
+  if(!v.drag)return;const [x,y]=pt(v,e),cx=Math.max(0,Math.min(v.W,x))/v.W,cy=Math.max(0,Math.min(v.H,y))/v.H;
+  if(v.drag.mode==='slide'){const l=v.drag.l;
+   if(v.orient==='v'){const nx=Math.max(0,Math.min(1,l.ax+(x-v.drag.x)/v.W));v.line={ax:nx,ay:0,bx:nx,by:1}}
+   else{const ny=Math.max(0,Math.min(1,l.ay+(y-v.drag.y)/v.H));v.line={ax:0,ay:ny,bx:1,by:ny}}}
+  else if(v.drag.mode==='a'){v.line.ax=cx;v.line.ay=cy}else{v.line.bx=cx;v.line.by=cy}
+  draw(v,0);
+ });
+ const up=()=>{if(!v.drag)return;
+  if(G.cut==='free'&&v.line){const L=linePx(v);if(Math.hypot(L.bx-L.ax,L.by-L.ay)<30*dpr)v.line=null}
+  v.drag=null;ui(v);draw(v,0)};
+ v.cv.addEventListener('pointerup',up);v.cv.addEventListener('pointercancel',up);
+ v.slice.addEventListener('click',()=>doSlice(v));
+ v.flip.addEventListener('click',()=>{if(v.state==='aim'){setSlider(v,v.orient==='v'?'h':'v');draw(v,0)}});
+});
+
+/* ---------- menu ---------- */
+const hints={slider:'Slide a straight line left and right, or up and down. Tap the arrows button to turn it.',free:'Draw your own cut at any angle, then drag its ends to fine-tune.'};
+function menu(){
+ document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(opts[s.dataset.k])===b.dataset.v)));
+ $('hint').textContent=hints[opts.cut]+(opts.players===2?' Both players cut the same shape. Closest to 50/50 wins the round.':'');
+ const best=store.get('otg-slice-best',{})[`${opts.cut}-${opts.set}`];
+ $('best').textContent=opts.players===1&&best?`Best score here: ${best} / 1000`:'';
+}
+document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const k=s.dataset.k;opts[k]=k==='players'?+b.dataset.v:b.dataset.v;menu()}));
+$('start').onclick=start;
+$('again').onclick=start;
+$('menuBtn').onclick=()=>{$('end').hidden=true;G=null;$('menu').hidden=false;menu()};
+window.addEventListener('message',e=>{if(e.data==='otg-restart'){G=null;$('end').hidden=true;$('menu').hidden=false;menu()}});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!G)return;dpr=Math.min(window.devicePixelRatio||1,2);
+ active().forEach(v=>{layout(v);if(v.r)v.r=measure(v)});tick()},150)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>G&&tick());
+menu();
+}
+</script>
+</body>
+</html>

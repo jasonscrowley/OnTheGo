@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Glowtrail</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+/* Glowtrail: two-player light trail duel, styled to the On The Go site.
+   Phone lies flat between two players. Coral (player 1) at the bottom, sky (player 2) at the top.
+   In landscape the players sit at the left and right ends instead. */
+html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;display:grid;background:var(--bg);touch-action:none;
+  --S:clamp(118px,17vh,150px);
+  padding:var(--top) var(--right) var(--bot) var(--left)}
+#app.port{grid-template-rows:var(--S1,var(--S)) minmax(0,1fr) var(--S)}
+#app.cpu{--S1:40px}#app.cpu .p1 .ctl{display:none}#app.cpu .p1 .pad{height:var(--S1)}
+#app.land{--S:clamp(118px,17vw,150px);grid-template-columns:var(--S1,var(--S)) minmax(0,1fr) var(--S);padding-left:max(var(--left),24px)}
+.p0{--c:var(--coral);--cd:light-dark(#d63a2f,#ff8077)}.p1{--c:var(--sky);--cd:light-dark(#1f78d6,#6cb6ff)}
+.side{position:relative;overflow:hidden}
+.pad{position:absolute;left:50%;top:50%;width:var(--len,100px);height:var(--S);transform:translate(-50%,-50%) rotate(var(--rot,0deg));
+  display:flex;flex-direction:column;gap:6px;padding:6px 26px 8px}
+.info{display:flex;align-items:center;gap:10px;height:24px;flex:none}
+.pips{display:flex;gap:5px;flex:none}
+.pip{width:10px;height:10px;border-radius:50%;border:1px solid var(--edge);background:var(--card)}
+.pip.on{background:var(--c);border-color:transparent;box-shadow:0 0 8px var(--c)}
+.who{font:700 14px/1 var(--font);color:var(--cd);flex:none}
+.msg{flex:1;text-align:right;font:600 14px/1.1 var(--font);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{flex:1;display:flex;gap:8px;min-height:0}
+.ctl button{height:auto;min-height:0;border-radius:16px;padding:0;touch-action:none;background:color-mix(in srgb,var(--c) 14%,var(--card));border-color:color-mix(in srgb,var(--c) 30%,var(--edge))}
+.ctl button.on{background:var(--c);color:#fff;transform:scale(.97)}
+.ctl button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ctl .lr{flex:1}
+.ctl .ud{flex:1;display:flex;flex-direction:column;gap:8px}.ctl .ud button{flex:1}
+.ctl .turn{flex:1;font:700 17px/1 var(--font);gap:10px}
+.ctl .cpu{flex:1;display:grid;place-items:center;border:1px dashed var(--edge);border-radius:16px;color:var(--soft);font:600 15px/1 var(--font)}
+.mid{position:relative;min-width:0;min-height:0}
+#app.port .mid{padding:0 6px 0 24px}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+button.menu{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;min-width:40px;border-radius:50%;padding:0;opacity:.7;
+  background:rgba(20,20,28,.7);border-color:rgba(255,255,255,.18);color:#fff}
+#app.land button.menu{right:auto;left:50%;top:10px;transform:translateX(-50%)}
+button.menu:active{transform:translateY(-50%) scale(.95)}#app.land button.menu:active{transform:translateX(-50%) scale(.95)}
+.menu span{display:flex;gap:4px}.menu span::before,.menu span::after{content:"";width:4px;height:14px;background:currentColor;border-radius:2px}
+.ov{position:fixed;inset:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);display:flex;align-items:center;justify-content:center;
+  padding:calc(var(--top) + 16px) 16px calc(var(--bot) + 16px) 30px;touch-action:pan-y}
+.ov[hidden]{display:none}
+.panel{width:100%;max-width:440px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--pop);padding:20px}
+.panel h1{font-size:clamp(30px,8vw,40px);margin:0 0 8px}
+.panel p{margin:0 0 12px;color:var(--soft)}
+.panel h2{font-size:20px;margin:18px 0 6px}
+.panel ul{margin:0;padding-left:20px}.panel li{margin:4px 0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--edge);font-weight:700}
+.opt small{display:block;color:var(--soft);font-size:13px;font-weight:500}
+.opt input{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:16px;border:1px solid var(--edge);background:var(--bg);position:relative;flex:none;transition:background .2s;margin:0}
+.opt input::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.opt input:checked{background:var(--mint)}.opt input:checked::after{transform:translateX(22px)}
+.btns{display:flex;gap:10px;margin-top:20px}
+.btns button{flex:1;height:54px;font-size:18px}
+</style>
+</head>
+<body>
+<div id="app" class="port">
+  <div class="side p1" id="side1"><div class="pad" id="pad1"></div></div>
+  <div class="mid" id="mid"><canvas id="cv"></canvas><button class="menu" id="menu" aria-label="Pause"><span></span></button></div>
+  <div class="side p0" id="side0"><div class="pad" id="pad0"></div></div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="panel">
+    <h1>Glowtrail</h1>
+    <p>A light trail duel. Lay the phone flat between two players. Coral steers from one end, sky blue from the other.</p>
+    <h2>How to play</h2>
+    <ul>
+      <li>Your rider never stops. Steer with the buttons at your end of the screen.</li>
+      <li>Every rider leaves a glowing trail. It starts short and grows longer as the round goes on.</li>
+      <li>Hit a wall, your own trail or your opponent's trail and you crash.</li>
+      <li>Cut across your opponent and box them in. Last rider moving wins the round.</li>
+      <li>First to 3 rounds wins the match.</li>
+    </ul>
+    <h2>Options</h2>
+    <label class="opt"><span>Play the computer<small>Sky blue is steered by the computer</small></span><input type="checkbox" id="o_cpu"></label>
+    <label class="opt"><span>Turn buttons<small>Two buttons that turn left or right, instead of four arrows</small></span><input type="checkbox" id="o_turn"></label>
+    <label class="opt"><span>Sound</span><input type="checkbox" id="o_sound"></label>
+    <div class="btns">
+      <button id="resume" hidden>Resume</button>
+      <button class="go" id="start">Start</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const opts=Object.assign({cpu:false,turn:false,sound:true},store.get('glow-opts',{}));
+const WIN=3,START_LEN=6,GROW_EVERY=4,TICK0=120,TICK_MIN=72;
+const DX=[0,1,0,-1],DY=[-1,0,1,0];               /* 0 up, 1 right, 2 down, 3 left (screen) */
+const COL=['#ff5a4e','#3d9bff'],NAME=['Coral','Sky'];
+const app=$('app'),cv=$('cv'),cx=cv.getContext('2d');
+let land=false,rot=[0,2];                        /* quarter turns, clockwise, for each player's view */
+let G=null,dpr=1,cell=12,ox=0,oy=0,W=0,H=0,paused=true,raf=0;
+
+/* ---------- sound ---------- */
+let ac=null;
+function sfx(type){
+  if(!opts.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const t=ac.currentTime,g=ac.createGain();g.connect(ac.destination);
+    if(type==='crash'){
+      const len=.45,buf=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=buf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+      const s=ac.createBufferSource(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;
+      s.buffer=buf;g.gain.value=.5;s.connect(f);f.connect(g);s.start(t);return;
+    }
+    const o=ac.createOscillator();o.connect(g);
+    if(type==='turn'){o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.start(t);o.stop(t+.06)}
+    if(type==='beep'||type==='go'){o.type='triangle';o.frequency.value=type==='go'?880:440;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)}
+    if(type==='win'){o.type='triangle';o.frequency.setValueAtTime(523,t);o.frequency.setValueAtTime(659,t+.12);o.frequency.setValueAtTime(784,t+.24);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.55);o.start(t);o.stop(t+.56)}
+  }catch(e){}
+}
+
+/* ---------- controls ---------- */
+const ARW={u:'<path d="M12 19V5M6 11l6-6 6 6"/>',d:'<path d="M12 5v14M6 13l6 6 6-6"/>',l:'<path d="M19 12H5M11 6l-6 6 6 6"/>',r:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  tl:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/>',tr:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ARW[k]}</svg>`;
+function buildPads(){
+  for(const p of [0,1]){
+    const cpu=p===1&&opts.cpu;
+    let ctl;
+    if(cpu)ctl='<div class="cpu">Computer</div>';
+    else if(opts.turn)ctl=`<button class="turn" data-a="L">${svg('tl')}Left</button><button class="turn" data-a="R">Right${svg('tr')}</button>`;
+    else ctl=`<button class="lr" data-a="3" aria-label="Left">${svg('l')}</button><div class="ud"><button data-a="0" aria-label="Up">${svg('u')}</button><button data-a="2" aria-label="Down">${svg('d')}</button></div><button class="lr" data-a="1" aria-label="Right">${svg('r')}</button>`;
+    $('pad'+p).innerHTML=`<div class="info"><div class="pips" id="pips${p}"></div><div class="who">${cpu?'Computer':NAME[p]}</div><div class="msg" id="msg${p}"></div></div><div class="ctl">${ctl}</div>`;
+    $('pad'+p).querySelectorAll('button[data-a]').forEach(b=>{
+      b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');press(p,b.dataset.a)});
+      const up=()=>b.classList.remove('on');b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);
+    });
+  }
+  hud();
+}
+/* a = 'L' / 'R' (turn relative to the rider) or '0'..'3' (arrow, as seen by that player) */
+function press(p,a){
+  if(!G)return;
+  if(G.state==='over'){if(performance.now()-G.t0>900)newMatch();return}
+  const r=G.r[p];if(!r.alive)return;
+  const last=r.q.length?r.q[r.q.length-1]:r.dir;
+  let d;
+  if(a==='L')d=(last+3)%4;else if(a==='R')d=(last+1)%4;else d=(+a+rot[p])%4;
+  if(d===last||d===(last+2)%4||r.q.length>=2)return;
+  r.q.push(d);
+}
+
+/* ---------- layout ---------- */
+function layout(){
+  const vw=innerWidth,vh=innerHeight;
+  land=vw>vh*1.1;
+  app.className=(land?'land':'port')+(opts.cpu?' cpu':'');
+  rot=land?[3,1]:[0,2];
+  for(const p of [0,1]){
+    const s=$('side'+p),pad=$('pad'+p);
+    pad.style.setProperty('--len',(land?s.clientHeight:s.clientWidth)+'px');
+    pad.style.setProperty('--rot',rot[p]*90+'deg');
+  }
+  dpr=Math.min(devicePixelRatio||1,3);
+  W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  if(G)fit();
+}
+function gridSize(){
+  const short=Math.min(W,H),c=Math.max(11,Math.min(26,Math.floor(short/24)));
+  return [Math.max(16,Math.floor((W-8)/c)),Math.max(16,Math.floor((H-8)/c))];
+}
+function fit(){
+  cell=Math.min((W-8)/G.cols,(H-8)/G.rows);
+  ox=(W-cell*G.cols)/2;oy=(H-cell*G.rows)/2;
+}
+
+/* ---------- game ---------- */
+function newMatch(){G={score:[0,0],round:0};newRound()}
+function newRound(){
+  const [cols,rows]=gridSize();
+  Object.assign(G,{cols,rows,grid:new Int8Array(cols*rows),tick:0,tickMs:TICK0,state:'count',t0:performance.now(),acc:0,last:performance.now(),sparks:[],flash:null,winner:-1,msg:['','']});
+  G.round++;
+  fit();
+  const cxm=cols/2|0,cym=rows/2|0;
+  G.r=[0,1].map(p=>{
+    const d=rot[p]%4;                       /* each rider starts heading away from its own player */
+    const along=Math.floor((d%2?cols:rows)/2)-3;
+    const side=(d+3)%4,off=3;               /* shifted to the rider's left so they don't meet head on */
+    const x=cxm-DX[d]*along+DX[side]*off,y=cym-DY[d]*along+DY[side]*off;
+    const r={x,y,dir:d,q:[],trail:[[x,y]],alive:true,px:x,py:y};
+    return r;
+  });
+  G.r.forEach((r,p)=>G.grid[r.y*cols+r.x]=p+1);
+  G.beeped=0;
+  hud();
+}
+function len(){return START_LEN+Math.floor(G.tick/GROW_EVERY)}
+function free(x,y){return x>=0&&y>=0&&x<G.cols&&y<G.rows&&!G.grid[y*G.cols+x]}
+function step(){
+  G.tick++;
+  if(G.tick%25===0)G.tickMs=Math.max(TICK_MIN,G.tickMs-4);
+  if(opts.cpu)G.r[1].q=[cpuMove(1)];
+  const L=len();
+  /* trim tails first so a cell that is just being vacated can be entered */
+  for(const [p,r] of G.r.entries()){
+    while(r.trail.length>=L){const [tx,ty]=r.trail.shift();G.grid[ty*G.cols+tx]=0}
+  }
+  const nx=[],ny=[],hit=[false,false];
+  G.r.forEach((r,p)=>{
+    if(r.q.length){const d=r.q.shift();if(d!==r.dir){r.dir=d;if(!(opts.cpu&&p===1))sfx('turn')}}
+    r.px=r.x;r.py=r.y;
+    nx[p]=r.x+DX[r.dir];ny[p]=r.y+DY[r.dir];
+    hit[p]=!free(nx[p],ny[p]);
+  });
+  if(nx[0]===nx[1]&&ny[0]===ny[1])hit[0]=hit[1]=true;
+  /* two riders swapping cells head on also counts as a crash for both */
+  if(nx[0]===G.r[1].x&&ny[0]===G.r[1].y&&nx[1]===G.r[0].x&&ny[1]===G.r[0].y)hit[0]=hit[1]=true;
+  G.r.forEach((r,p)=>{
+    if(hit[p]){r.alive=false;boom(r,p);return}
+    r.x=nx[p];r.y=ny[p];r.trail.push([r.x,r.y]);G.grid[r.y*G.cols+r.x]=p+1;
+  });
+  if(hit[0]||hit[1])endRound(hit[0]&&hit[1]?-1:hit[0]?1:0);
+}
+function boom(r,p){
+  sfx('crash');
+  const x=r.x+DX[r.dir]*.5,y=r.y+DY[r.dir]*.5;
+  for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*9;G.sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:COL[p]})}
+  G.flash={x,y,t:performance.now(),c:COL[p]};
+}
+function endRound(w){
+  G.winner=w;G.t0=performance.now();
+  if(w>=0)G.score[w]++;
+  const done=w>=0&&G.score[w]>=WIN;
+  G.state=done?'over':'end';
+  for(const p of [0,1]){
+    if(w<0)G.msg[p]='Both crashed. Draw';
+    else if(done)G.msg[p]=w===p?'You win the match!':(p===1&&opts.cpu?'Computer wins':'They win the match');
+    else G.msg[p]=w===p?'You win the round':'You crashed';
+  }
+  if(done)setTimeout(()=>{sfx('win');for(const p of [0,1])G.msg[p]=G.winner===p?'Winner! Tap to rematch':'Tap to rematch';hud()},900);
+  hud();
+}
+
+/* ---------- computer rider ---------- */
+function area(sx,sy,limit){
+  const seen=new Uint8Array(G.cols*G.rows),st=[sy*G.cols+sx];seen[st[0]]=1;let n=0;
+  while(st.length&&n<limit){
+    const i=st.pop(),x=i%G.cols,y=i/G.cols|0;n++;
+    for(let d=0;d<4;d++){const X=x+DX[d],Y=y+DY[d];if(!free(X,Y))continue;const j=Y*G.cols+X;if(!seen[j]){seen[j]=1;st.push(j)}}
+  }
+  return n;
+}
+function cpuMove(p){
+  const r=G.r[p],o=G.r[1-p];
+  let best=r.dir,bs=-1e9;
+  for(const d of [r.dir,(r.dir+1)%4,(r.dir+3)%4]){
+    const x=r.x+DX[d],y=r.y+DY[d];
+    if(!free(x,y))continue;
+    let s=area(x,y,600)*10;
+    if(d===r.dir)s+=6;
+    /* move toward a point ahead of the opponent to cut them off */
+    const tx=o.x+DX[o.dir]*4,ty=o.y+DY[o.dir]*4;
+    s-=(Math.abs(tx-x)+Math.abs(ty-y))*1.5;
+    if(x===o.x+DX[o.dir]&&y===o.y+DY[o.dir])s-=400;
+    s+=Math.random()*14;
+    if(s>bs){bs=s;best=d}
+  }
+  return best;
+}
+
+/* ---------- loop ---------- */
+function frame(now){
+  raf=requestAnimationFrame(frame);
+  if(!G)return;
+  const dt=Math.min(100,now-G.last);G.last=now;
+  if(!paused){
+    if(G.state==='count'){
+      const left=3-Math.floor((now-G.t0)/650);
+      if(left!==G.beeped){G.beeped=left;if(left>0)sfx('beep');for(const p of [0,1])G.msg[p]=left>0?'Get ready':'Go!';hud()}
+      if(left<=0){G.state='run';G.acc=0;sfx('go')}
+    }else if(G.state==='run'){
+      G.acc+=dt;
+      while(G.acc>=G.tickMs&&G.state==='run'){G.acc-=G.tickMs;step()}
+      if(G.tick===8)for(const p of [0,1])if(G.msg[p]==='Go!'){G.msg[p]='';hud()}
+    }else if(G.state==='end'&&now-G.t0>1700)newRound();
+    for(const s of G.sparks){s.x+=s.vx*dt/1000;s.y+=s.vy*dt/1000;s.vx*=.96;s.vy*=.96;s.life-=dt/700}
+    G.sparks=G.sparks.filter(s=>s.life>0);
+  }else G.t0+=dt;   /* hold countdowns while paused */
+  draw(now);
+}
+function draw(now){
+  const c=cx;
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,W,H);
+  /* arena */
+  const aw=cell*G.cols,ah=cell*G.rows;
+  c.fillStyle='#0b0c12';round(ox,oy,aw,ah,10);c.fill();
+  c.save();round(ox,oy,aw,ah,10);c.clip();
+  c.fillStyle='rgba(255,255,255,.07)';
+  const dot=Math.max(1,cell*.09);
+  for(let y=1;y<G.rows;y++)for(let x=1;x<G.cols;x++)c.fillRect(ox+x*cell-dot/2,oy+y*cell-dot/2,dot,dot);
+  /* glow near each player's end */
+  for(const p of [0,1]){
+    const d=rot[p],ex=ox+aw/2-DX[d]*aw/2,ey=oy+ah/2-DY[d]*ah/2;
+    const g=c.createRadialGradient(ex,ey,0,ex,ey,Math.max(aw,ah)*.55);
+    g.addColorStop(0,COL[p]+'22');g.addColorStop(1,COL[p]+'00');c.fillStyle=g;c.fillRect(ox,oy,aw,ah);
+  }
+  const f=G.state==='run'?Math.min(1,G.acc/G.tickMs):0;
+  const C=(x)=>ox+(x+.5)*cell,R=(y)=>oy+(y+.5)*cell;
+  c.lineCap='round';c.lineJoin='round';
+  G.r.forEach((r,p)=>{
+    const pts=r.trail.map(([x,y])=>[C(x),R(y)]);
+    let hx=pts[pts.length-1][0],hy=pts[pts.length-1][1];
+    if(r.alive&&G.state==='run'){
+      const d=r.q.length?r.dir:r.dir;
+      hx+=DX[d]*cell*f;hy+=DY[d]*cell*f;
+    }
+    pts.push([hx,hy]);
+    if(pts.length>1){
+      c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const q of pts)c.lineTo(q[0],q[1]);
+      c.strokeStyle=COL[p];c.lineWidth=cell*.5;c.shadowColor=COL[p];c.shadowBlur=cell*1.1;c.globalAlpha=r.alive?1:.45;c.stroke();
+      c.shadowBlur=0;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=cell*.14;c.stroke();
+    }
+    /* rider */
+    c.globalAlpha=r.alive?1:.5;
+    c.shadowColor=COL[p];c.shadowBlur=cell*1.4;
+    c.fillStyle='#fff';c.beginPath();c.arc(hx,hy,cell*.42,0,Math.PI*2);c.fill();
+    c.shadowBlur=0;c.fillStyle=COL[p];c.beginPath();c.arc(hx,hy,cell*.24,0,Math.PI*2);c.fill();
+    c.globalAlpha=1;
+  });
+  for(const s of G.sparks){c.globalAlpha=Math.max(0,s.life);c.fillStyle=s.c;c.fillRect(C(s.x-.5)-1.5,R(s.y-.5)-1.5,3,3)}
+  c.globalAlpha=1;
+  if(G.flash){const a=1-(now-G.flash.t)/500;if(a>0){c.globalAlpha=a*.6;c.fillStyle=G.flash.c;c.beginPath();c.arc(C(G.flash.x-.5),R(G.flash.y-.5),cell*(5-3*a),0,Math.PI*2);c.fill();c.globalAlpha=1}}
+  c.restore();
+  c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;round(ox+.5,oy+.5,aw-1,ah-1,10);c.stroke();
+  /* big centre text, once for each player, facing them */
+  let txt=null;
+  if(G.state==='count'){const left=3-Math.floor((now-G.t0)/650);txt=left>0?String(left):null}
+  else if(G.state==='end'||G.state==='over')txt=G.winner<0?'Draw':null;
+  if(G.state==='end'||G.state==='over'){if(G.winner>=0)txt='win'}
+  if(paused)txt='Paused';
+  if(txt){
+    for(const p of [0,1]){
+      c.save();
+      c.translate(ox+aw/2,oy+ah/2);c.rotate(rot[p]*Math.PI/2);
+      const dist=(rot[p]%2?aw:ah)*.22;
+      c.translate(0,dist);
+      let t=txt,col='#fff';
+      if(txt==='win'){t=G.winner===p?(G.state==='over'?'You win!':'Round won'):(G.state==='over'?'Match lost':'Crashed');col=G.winner===p?COL[p]:'rgba(255,255,255,.7)'}
+      const big=/^\d$/.test(t);
+      c.font=`700 ${big?Math.min(aw,ah)*.18:Math.min(aw,ah)*.085}px -apple-system,BlinkMacSystemFont,system-ui,sans-serif`;
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.shadowColor=p?COL[1]:COL[0];c.shadowBlur=big?20:10;
+      c.fillText(t,0,0);
+      c.restore();
+    }
+  }
+}
+function round(x,y,w,h,r){const c=cx;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+
+function hud(){
+  if(!G)return;
+  for(const p of [0,1]){
+    $('pips'+p).innerHTML=Array.from({length:WIN},(_,i)=>`<div class="pip${i<G.score[p]?' on':''}"></div>`).join('');
+    $('msg'+p).textContent=G.msg[p]||'';
+  }
+}
+
+/* ---------- input ---------- */
+const KEYS={arrowup:[0,'0'],arrowright:[0,'1'],arrowdown:[0,'2'],arrowleft:[0,'3'],w:[1,'0'],d:[1,'1'],s:[1,'2'],a:[1,'3']};
+document.addEventListener('keydown',e=>{
+  if(!$('ov').hidden)return;
+  const k=KEYS[e.key.toLowerCase()];if(!k)return;e.preventDefault();
+  /* keyboard uses screen directions for both players */
+  if(G&&G.state==='over')return press(0,'0');
+  const r=G&&G.r[k[0]];if(!r||!r.alive||(opts.cpu&&k[0]===1))return;
+  const last=r.q.length?r.q[r.q.length-1]:r.dir,d=+k[1];
+  if(d!==last&&d!==(last+2)%4&&r.q.length<2)r.q.push(d);
+});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.panel'))e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+addEventListener('resize',()=>{layout()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state!=='over'&&$('ov').hidden)openMenu()});
+
+/* ---------- menu ---------- */
+['cpu','turn','sound'].forEach(k=>{const el=$('o_'+k);el.checked=!!opts[k];el.addEventListener('change',()=>{opts[k]=el.checked;store.set('glow-opts',opts);buildPads();layout()})});
+function openMenu(){paused=true;const live=G&&G.state!=='over';$('resume').hidden=!live;$('start').textContent=live?'New match':'Start';$('ov').hidden=false}
+$('menu').addEventListener('click',openMenu);
+$('resume').addEventListener('click',()=>{$('ov').hidden=true;paused=false;if(G&&G.state==='run'){G.state='count';G.t0=performance.now();G.beeped=0}});
+$('start').addEventListener('click',()=>{sfx('beep');$('ov').hidden=true;layout();newMatch();paused=false});
+window.addEventListener('message',e=>{if(e.data==='otg-restart'){$('ov').hidden=true;layout();newMatch();paused=false}});
+
+buildPads();
+requestAnimationFrame(()=>{layout();newMatch();G.msg=['','']; hud();raf=requestAnimationFrame(frame)});
+}
+</script>
+</body>
+</html>
