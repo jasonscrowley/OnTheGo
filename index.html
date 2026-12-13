@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#0c0c10" media="(prefers-color-scheme: dark)">
 <title>On The Go</title>
 <meta name="claude:search" content="A phone-first family game arcade: a clean landing page of equal-size game cards with filters, favourites and a random pick. Each game opens full screen with a small side tab for back, rules and restart. Simple, slick, neutral light or dark surfaces with soft shadows, system type and coloured gradient tiles with thin line icons.">
+<meta name="apple-mobile-web-app-title" content="On The Go">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="theme.css">
 <style>
 body.play{overflow:hidden;height:100dvh;overscroll-behavior:none}
@@ -16,7 +21,7 @@ body.play{overflow:hidden;height:100dvh;overscroll-behavior:none}
 /* landing */
 .hero{padding-top:calc(var(--top) + 18px);padding-bottom:6px}
 .brand{display:flex;align-items:center;gap:8px;font:600 15px var(--font);color:var(--soft);min-height:32px;letter-spacing:.01em}
-.brand svg{width:22px;height:22px}
+.brand svg{width:24px;height:24px}
 .hero h1{margin-top:14px}
 .hero p{margin:6px 0 0;font-size:16px;color:var(--soft)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:16px 16px 4px;scrollbar-width:none;max-width:1132px;margin:0 auto}
@@ -119,7 +124,7 @@ function home(){
  document.body.className='';document.title='On The Go';
  view.innerHTML=`
  <section class="hero pad"><div class="w">
-  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)"/><path d="M9 7.5l7 4.5-7 4.5z" fill="#fff"/></svg>On The Go</div>
+  <div class="brand"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="bgo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23232d"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><linearGradient id="ogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff5a4e"/></linearGradient></defs><rect width="1024" height="1024" rx="236" fill="url(#bgo)"/><g transform="translate(-30 -30)" fill="none" stroke-width="84" stroke-linecap="round"><circle cx="350" cy="452" r="138" stroke="#fff"/><path d="M488 330V600Q488 770 330 770Q262 770 222 736" stroke="#fff"/><circle cx="734" cy="452" r="138" stroke="url(#ogo)"/></g></svg>On The Go</div>
   <h1>Pick a game</h1><p>Quick games for the family, wherever we are.</p>
  </div></section>
  <div class="chips" role="group" aria-label="Filter games">${filters.map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===filter}">${l}</button>`).join('')}</div>
